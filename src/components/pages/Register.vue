@@ -1,13 +1,14 @@
 <template>
   
-      <div id="container" class="container d-flex justify-content-center text-center">
-        <div class="w-50 p-3 mx-auto">
-          <h1 class="white--text text-center col-md-12">Register</h1>
+      <div id="register-container" class="register-container d-flex justify-center text-center pa-3">
+        <div class="register-card mx-auto">
+          <h1 class="white--text text-center mb-4">Register</h1>
 
             <ValidationObserver
-              tag="div"
+              tag="form"
               class="d-flex flex-column"
               ref="observer"
+              @submit.prevent="onRegister"
               v-slot="{ invalid }">
 
               <div class="row">
@@ -179,14 +180,12 @@
                       <v-text-field
                         v-model="password"
                         label="Password (20+ characters)"
+                        autocomplete="new-password"
                         class="ma-0"
                         dark
                         :error="errors.length > 0"
                         :error-messages="errors[0]"
-                        :append-icon="show_password ? 'mdi-eye' : 'mdi-eye-off'"
-                        :type="show_password ? 'text' : 'password'"
-                        @click:append="show_password = !show_password">
-                        <!-- Add tabindex="-1" to the show password icon -->
+                        :type="show_password ? 'text' : 'password'">
                         <template v-slot:append>
                           <v-icon
                             class="show-pass-icon"
@@ -211,15 +210,12 @@
                       <v-text-field
                         v-model="confirmPassword"
                         label="Confirm password"
+                        autocomplete="new-password"
                         class="ma-0"
                         dark
                         :error="errors.length > 0"
                         :error-messages="errors[0]"
-                        :append-icon="show_confirm_password ? 'mdi-eye' : 'mdi-eye-off'"
-                        :type="show_confirm_password ? 'text' : 'password'"
-                        @click:append="show_confirm_password = !show_confirm_password">
-
-                        <!-- Add tabindex="-1" to the show password icon -->
+                        :type="show_confirm_password ? 'text' : 'password'">
                         <template v-slot:append>
                           <v-icon
                             class="show-pass-icon"
@@ -250,11 +246,13 @@
                                 :error-messages="errors[0]">
                       <template v-slot:label>
                         <div>I confirm that I have read and agree to the
-                          <v-tooltip location="bottom">
-                            <template v-slot:activator="{ props }">
+                          <v-tooltip bottom>
+                            <template v-slot:activator="{ on, attrs }">
                               <a href="https://www.opencap.ai/terms-conditions"
                                  target="_blank"
-                                 v-bind="props"
+                                 rel="noopener noreferrer"
+                                 v-bind="attrs"
+                                 v-on="on"
                                  @click.stop>Terms and Conditions</a>
                             </template>
                             Opens in new window
@@ -271,12 +269,14 @@
                                 :error="errors.length > 0"
                                 :error-messages="errors[0]">
                       <template v-slot:label>
-                        <div>I confirm that I have read and agree to the the
-                          <v-tooltip location="bottom">
-                            <template v-slot:activator="{ props }">
+                        <div>I confirm that I have read and agree to the
+                          <v-tooltip bottom>
+                            <template v-slot:activator="{ on, attrs }">
                               <a href="https://docs.google.com/document/d/1DBw9LVAuUwgz713037VQjsaD8sj2-AN_hzga_7kXtXI"
                                  target="_blank"
-                                 v-bind="props"
+                                 rel="noopener noreferrer"
+                                 v-bind="attrs"
+                                 v-on="on"
                                  @click.stop>Privacy Policy</a>
                             </template>
                             Opens in new window
@@ -303,9 +303,9 @@
               <div class="pt-2">
                 <v-btn
                   type="submit"
-                  class="white--text mx-0 align-self-center mb-6"
+                  class="submit-btn white--text mx-0 align-self-center mb-6"
+                  :loading="loading"
                   :disabled="(submitted && invalid) || loading"
-                  @click="onRegister()"
                   >Register</v-btn
                 >
               </div>
@@ -397,62 +397,62 @@ export default {
 };
 </script>
 
-<style lang="scss">
-.container {
-  overflow-y: scroll;
-  max-height: calc(100vh - 90px);
-  -ms-overflow-style: none; // /hide in Internet Explorer.
-  scrollbar-width: none; // Hide in Firefox.
+<style lang="scss" scoped>
+.register-container {
+  overflow-y: auto;
+  max-height: calc(100vh - 64px);
+  width: 100%;
 }
-.container::-webkit-scrollbar{
-  display: none; // Hide in chrome, safari and edge.
+
+.register-card {
+  width: 100%;
+  max-width: 720px;
 }
-button {
+
+.submit-btn {
   width: 200px;
 }
 
-.vue-country-select .country-name {
-  color: hsla(0,0%,100%,.7) !important;
-}
-div.dropdown.open {
-  background-color: black !important;
-}
-.vue-country-select .country-name:hover {
-  color: hsla(0,0%,100%,.7) !important;
-}
-.dropdown:hover {
-  background-color: black !important;
-}
-li.dropdown-item {
-  background-color: black !important;
-}
-li.dropdown-item:hover {
-  background-color: rgb(46, 46, 46) !important;
-}
-li.dropdown-item > strong {
-  font-weight: normal !important;
-  color: hsla(0,0%,100%,.7);
-}
-.vue-country-select {
+::v-deep .vue-country-select {
   width: 100%;
-  border-color: hsla(0,0%,100%,.7) !important;
+  border-color: hsla(0, 0%, 100%, 0.7) !important;
+
+  &:hover,
+  &:focus,
+  &:active {
+    border-color: white !important;
+  }
+
+  .country-name,
+  .country-name:hover {
+    color: hsla(0, 0%, 100%, 0.7) !important;
+  }
+
+  div.dropdown.open,
+  .dropdown:hover {
+    background-color: black !important;
+  }
+
+  li.dropdown-item {
+    background-color: black !important;
+
+    &:hover {
+      background-color: rgb(46, 46, 46) !important;
+    }
+
+    > strong {
+      font-weight: normal !important;
+      color: hsla(0, 0%, 100%, 0.7);
+    }
+
+    > span {
+      display: none;
+    }
+  }
 }
-.vue-country-select:hover {
-  width: 100%;
-  border-color: white !important;
-}
-.vue-country-select:focus {
-  width: 100%;
-  border-color: white !important;
-}
-.vue-country-select:active {
-  width: 100%;
-  border-color: white !important;
-}
-li.dropdown-item > span {
-  display: none;
-}
+
 .show-pass-icon {
   width: auto;
+  cursor: pointer;
 }
 </style>

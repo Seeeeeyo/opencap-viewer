@@ -39,264 +39,35 @@
               @click:row="onRowClick">
               <template v-slot:item.name="{ item }">
                 <div class="float-right">
-                  <v-menu
-                      v-model="item.isMenuOpen"
-                      offset-y
-                    >
+                  <v-menu offset-y>
                     <template v-slot:activator="{ on, attrs }">
                       <v-btn
-                          icon
+                        icon
                         dark
+                        aria-label="Subject actions"
                         v-bind="attrs"
                         v-on="on"
+                        @click.stop
                       >
                         <v-icon>mdi-menu</v-icon>
                       </v-btn>
                     </template>
                     <v-list>
-                      <v-list-item link v-if="!item.trashed" @click="item.isMenuOpen = false; editSubject(item)">
+                      <v-list-item link v-if="!item.trashed" @click="editSubject(item)">
                         <v-list-item-title>Edit</v-list-item-title>
                       </v-list-item>
-
-                        <v-dialog
-                                v-model="remove_dialog"
-                                v-click-outside="clickOutsideDialogSubjectHideMenu"
-                                max-width="500">
-                          <template v-slot:activator="{ on }">
-                            <v-list-item link v-show="!item.trashed" v-on="on">
-                              <v-list-item-title>Trash</v-list-item-title>
-                            </v-list-item>
-                          </template>
-                          <v-card>
-                            <v-card-text class="pt-4">
-                              <v-row class="m-0">
-                                <v-col cols="2">
-                                  <v-icon x-large color="red">mdi-close-circle</v-icon>
-                                </v-col>
-                                <v-col cols="10">
-                                  <p>
-                                    Do you want to trash subject <code>{{item.name}}</code>?
-                                    You will be able to restore it for 30 days. After that,
-                                    this subject will be permanently removed.
-                                  </p>
-                                </v-col>
-                              </v-row>
-                            </v-card-text>
-                            <v-card-actions>
-                              <v-spacer></v-spacer>
-                              <v-btn
-                                color="blue darken-1"
-                                text
-                                @click="item.isMenuOpen = false; remove_dialog = false"
-                              >
-                                No
-                              </v-btn>
-                              <v-btn
-                                color="red darken-1"
-                                text
-                                @click="item.isMenuOpen = false; remove_dialog = false; trashSubject(item.id)"
-                              >
-                                Yes
-                              </v-btn>
-                            </v-card-actions>
-                          </v-card>
-                        </v-dialog>
-
-
-                        <v-dialog
-                                v-model="restore_dialog"
-                                v-click-outside="clickOutsideDialogSubjectHideMenu"
-                                max-width="500">
-                          <template v-slot:activator="{ on }">
-                            <v-list-item link v-show="item.trashed" v-on="on">
-                              <v-list-item-title>Restore</v-list-item-title>
-                            </v-list-item>
-                          </template>
-                          <v-card>
-                            <v-card-text class="pt-4">
-                              <v-row class="m-0">
-                                <v-col cols="2">
-                                  <v-icon x-large color="green">mdi-undo-variant</v-icon>
-                                </v-col>
-                                <v-col cols="10">
-                                  <p>
-                                    Do you want to restore subject <code>{{item.name}}</code>?
-                                  </p>
-                                </v-col>
-                              </v-row>
-                            </v-card-text>
-                            <v-card-actions>
-                              <v-spacer></v-spacer>
-                              <v-btn
-                                color="blue darken-1"
-                                text
-                                @click="item.isMenuOpen = false; restore_dialog = false"
-                              >
-                                No
-                              </v-btn>
-                              <v-btn
-                                color="green darken-1"
-                                text
-                                @click="item.isMenuOpen = false; restore_dialog = false; restoreSubject(item.id)"
-                              >
-                                Yes
-                              </v-btn>
-                            </v-card-actions>
-                          </v-card>
-                        </v-dialog>
-
-
-                        <v-dialog
-                                v-model="remove_permanently_dialog"
-                                v-click-outside="clickOutsideDialogSubjectHideMenu"
-                                max-width="500">
-                          <template v-slot:activator="{ on }">
-                            <v-list-item link v-show="item.trashed" v-on="on">
-                              <v-list-item-title>Delete permanently</v-list-item-title>
-                            </v-list-item>
-                          </template>
-                          <v-card>
-                            <v-card-text class="pt-4">
-                              <v-row class="m-0">
-                                <v-col cols="2">
-                                  <v-icon x-large color="red">mdi-close-circle</v-icon>
-                                </v-col>
-                                <v-col cols="10">
-                                  <p>
-                                    Do you want to <strong>permanently</strong>
-                                      remove subject <code>{{item.name}}</code>?
-                                  </p>
-                                </v-col>
-                              </v-row>
-                            </v-card-text>
-                            <v-card-actions>
-                              <v-spacer></v-spacer>
-                              <v-btn
-                                color="blue darken-1"
-                                text
-                                @click="item.isMenuOpen = false; remove_permanently_dialog = false"
-                              >
-                                No
-                              </v-btn>
-                              <v-btn
-                                color="red darken-1"
-                                text
-                                @click="item.isMenuOpen = false; remove_permanently_dialog = false; permanentRemoveSubject(item.id)"
-                              >
-                                Yes
-                              </v-btn>
-                            </v-card-actions>
-                          </v-card>
-                        </v-dialog>
-
-
-                        <v-dialog
-                                v-model="download_dialog"
-                                v-click-outside="clickOutsideDialogSubjectHideMenu"
-                                max-width="500">
-                          <template v-slot:activator="{ on }">
-                            <v-list-item link v-show="!item.trashed & isSyncDownloadAllowed" v-on="on">
-                              <v-list-item-title>Download data (old)</v-list-item-title>
-                            </v-list-item>
-                          </template>
-                          <v-card>
-                            <v-card-text class="pt-4">
-                              <v-row class="m-0">
-                                <v-col cols="2">
-                                  <v-icon x-large color="green">mdi-download</v-icon>
-                                </v-col>
-                                <v-col cols="10">
-                                  <p>
-                                    Do you want to download all data associated to the
-                                    subject <code>{{item.name}}</code>? (This includes every session
-                                    and trial associated to it, and can take several minutes).
-                                  </p>
-                                </v-col>
-                              </v-row>
-                            </v-card-text>
-                            <v-card-actions class="d-flex justify-center">
-                              <v-spacer></v-spacer>
-                              <v-btn
-                                color="blue darken-1"
-                                text
-                                @click="item.isMenuOpen = false; download_dialog = false"
-                              >
-                                Cancel
-                              </v-btn>
-                              <v-btn
-                                color="green darken-1"
-                                text
-                                :disabled="downloading"
-                                @click="item.isMenuOpen = false; download_dialog = false; downloadSubjectData(item.id)"
-                              >
-                                Download
-                              </v-btn>
-                            </v-card-actions>
-                          </v-card>
-                        </v-dialog>
-
-                      <!-- Download archive -->
-                      <!--
-                      <v-list-item link v-if="!item.trashed">
-                        <v-dialog
-                                v-model="showArchiveDialog"
-                                v-click-outside="clickOutsideDialogSubjectHideMenu"
-                                max-width="500">
-                          <template v-slot:activator="{ on }">
-                            <v-list-item-title v-on="on">Download data</v-list-item-title>
-                          </template>
-                          <v-card>
-                            <v-card-text class="pt-4">
-                              <v-row class="m-0">
-                                <v-col cols="2">
-                                  <v-icon x-large color="green">mdi-download</v-icon>
-                                </v-col>
-                                <v-col cols="10">
-                                  <p v-if="isArchiveInProgress & !isArchiveDone">
-                                    <v-progress-circular  indeterminate class="mr-2" color="grey" size="14" width="2" />
-                                    Download in progress
-                                  </p>
-                                  <p v-if="!(isArchiveInProgress || isArchiveDone)">
-                                    Do you want to download all the data from subject <code>{{item.name}}</code>?
-                                    (This can take several minutes).
-                                  </p>
-                                  <p v-if="isArchiveDone">
-                                    The archive has been successfully generated. Click on data.zip to download.
-                                  </p>
-                                </v-col>
-                              </v-row>
-                            </v-card-text>
-                            <v-card-actions>
-                                <v-spacer></v-spacer>
-                                <v-btn
-                                    color="blue darken-1"
-                                    text
-                                    @click="item.isMenuOpen = false;showArchiveDialog = false;"
-                                >
-                                    Cancel
-                                </v-btn>
-                                
-                                <v-btn 
-                                    v-if="isArchiveDone"
-                                    :href="archiveUrl"
-                                    download="data.zip"
-                                >
-                                    data.zip
-                                </v-btn>
-                                <v-btn
-                                    v-else
-                                    color="green darken-1"
-                                    text
-                                    :disabled="isArchiveInProgress"
-                                    @click="downloadSubjectArchive(item.id)"
-                                >
-                                    Download
-                                </v-btn>
-                            </v-card-actions>
-                          </v-card>
-                        </v-dialog>
+                      <v-list-item link v-show="!item.trashed" @click="openRemoveDialog(item)">
+                        <v-list-item-title>Trash</v-list-item-title>
                       </v-list-item>
-                      -->
+                      <v-list-item link v-show="item.trashed" @click="openRestoreDialog(item)">
+                        <v-list-item-title>Restore</v-list-item-title>
+                      </v-list-item>
+                      <v-list-item link v-show="item.trashed" @click="openRemovePermanentlyDialog(item)">
+                        <v-list-item-title>Delete permanently</v-list-item-title>
+                      </v-list-item>
+                      <v-list-item link v-show="!item.trashed && isSyncDownloadAllowed" @click="openDownloadDialog(item)">
+                        <v-list-item-title>Download data (old)</v-list-item-title>
+                      </v-list-item>
                     </v-list>
                   </v-menu>
                 </div>
@@ -325,26 +96,103 @@
               height="80vh"
               single-select
               class="mx-2"
-              @click:row="onRowSessionClick">
-            <template v-slot:default>
-                <tr>
-                  <th class="text-left">
-                    Session ID
-                  </th>
-                  <th class="text-left">
-                    Session Name
-                  </th>
-                  <th class="text-left">
-                    Trials
-                  </th>
-                  <th class="text-left">
-                    Date
-                  </th>
-                </tr>
-            </template>
-        </v-data-table>
+              @click:row="onRowSessionClick"
+            />
       </v-col>
     </v-row>
+
+    <v-dialog v-model="remove_dialog" max-width="500">
+      <v-card v-if="activeSubject">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="red">mdi-close-circle</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to trash subject <code>{{ activeSubject.name }}</code>?
+                You will be able to restore it for 30 days. After that,
+                this subject will be permanently removed.
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="remove_dialog = false">No</v-btn>
+          <v-btn color="red darken-1" text @click="remove_dialog = false; trashSubject(activeSubject.id)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="restore_dialog" max-width="500">
+      <v-card v-if="activeSubject">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="green">mdi-undo-variant</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to restore subject <code>{{ activeSubject.name }}</code>?
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="restore_dialog = false">No</v-btn>
+          <v-btn color="green darken-1" text @click="restore_dialog = false; restoreSubject(activeSubject.id)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="remove_permanently_dialog" max-width="500">
+      <v-card v-if="activeSubject">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="red">mdi-close-circle</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to <strong>permanently</strong>
+                remove subject <code>{{ activeSubject.name }}</code>?
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="remove_permanently_dialog = false">No</v-btn>
+          <v-btn color="red darken-1" text @click="remove_permanently_dialog = false; permanentRemoveSubject(activeSubject.id)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="download_dialog" max-width="500">
+      <v-card v-if="activeSubject">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="green">mdi-download</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to download all data associated to the
+                subject <code>{{ activeSubject.name }}</code>? (This includes every session
+                and trial associated to it, and can take several minutes).
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions class="d-flex justify-center">
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="download_dialog = false">Cancel</v-btn>
+          <v-btn color="green darken-1" text :disabled="downloading" @click="download_dialog = false; downloadSubjectData(activeSubject.id)">Download</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <DialogComponent
       ref="dialogRef"
@@ -383,6 +231,7 @@ export default {
       remove_permanently_dialog: false,
       restore_dialog: false,
       download_dialog: false,
+      activeSubject: null,
       show_trashed: false,
       downloading: false,
       isArchiveInProgress: false,
@@ -440,27 +289,46 @@ export default {
         this.subject_sort = this.options.sortBy
         this.subject_sort_desc = this.options.sortDesc
         this.loadValidSubjects()
-        console.log("OPTIONS", this.options)
       },
       deep: true
     },
     show_trashed: {
       handler () {
-        this.loadValidSubjects()
+        if (this.options.page !== 1) {
+          this.options = { ...this.options, page: 1 }
+        } else {
+          this.loadValidSubjects()
+        }
       },
       deep: true
     },
   },
   methods: {
     ...mapActions('data', ['trashExistingSubject', 'restoreTrashedSubject']),
+    openRemoveDialog (item) {
+      this.activeSubject = item
+      this.remove_dialog = true
+    },
+    openRestoreDialog (item) {
+      this.activeSubject = item
+      this.restore_dialog = true
+    },
+    openRemovePermanentlyDialog (item) {
+      this.activeSubject = item
+      this.remove_permanently_dialog = true
+    },
+    openDownloadDialog (item) {
+      this.activeSubject = item
+      this.download_dialog = true
+    },
     loadSubjectSessions (subject_id) {
-      this.sessions_loading = true
+      this.session_loading = true
       let data = {
         start: this.session_start,
         quantity: this.session_quantity,
         subject_id: subject_id
       }
-      let res = axios.post('/sessions/valid/', data).then(response => {
+      axios.post('/sessions/valid/', data).then(response => {
         this.valid_sessions = response.data.sessions
         this.session_total = response.data.total
         this.session_loading = false
@@ -468,7 +336,6 @@ export default {
         apiError(error)
         this.session_loading = false
       })
-
     },
     loadValidSubjects() {
       this.loading = true
@@ -598,7 +465,7 @@ export default {
     async permanentRemoveSubject (id) {
       try {
         await axios.post('/subjects/' + id + '/permanent_remove/')
-        this.loadSubjects()
+        this.loadValidSubjects()
       } catch (error) {
         apiError(error)
       }
@@ -607,7 +474,7 @@ export default {
 }
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .trashed {
   color: gray;
 }

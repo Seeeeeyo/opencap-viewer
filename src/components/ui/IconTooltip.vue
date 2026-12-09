@@ -1,9 +1,16 @@
 <template>
   <div class="tooltip-container mt-2 mb-2">
-    <span class="tooltip-icon" @mouseover="showTooltip = true" @mouseleave="showTooltip = false">
-      <i :class="iconClass"></i>
-    </span>
-    <div v-if="showTooltip" class="tooltip" v-html="tooltipText"></div>
+    <button
+      type="button"
+      class="tooltip-icon"
+      aria-label="Help information"
+      @mouseover="showTooltip = true"
+      @mouseleave="showTooltip = false"
+      @focus="showTooltip = true"
+      @blur="showTooltip = false">
+      <i :class="iconClass" aria-hidden="true"></i>
+    </button>
+    <div v-if="showTooltip" class="tooltip" role="tooltip" v-html="tooltipText"></div>
   </div>
 </template>
 
@@ -21,32 +28,39 @@ export default {
     },
     iconClass: {
       type: String,
-      default: "fas fa-question-circle", // Default icon class if none is provided
+      default: "fas fa-question-circle",
     },
   },
 };
 </script>
 
-<style>
+<style scoped>
 .tooltip-container {
   position: relative;
   display: flex;
-  justify-content: center; /* Horizontally centers the items */
-  align-items: center; /* Vertically centers the items */
+  justify-content: center;
+  align-items: center;
 }
 .tooltip {
   position: absolute;
-  top: -130px; /* Adjust the distance from the icon as needed */
+  top: -130px;
   right: 0;
-  background-color: #555;
+  background-color: #333;
   color: #fff;
-  padding: 5px;
+  padding: 8px 10px;
   border-radius: 8px;
   font-size: 12px;
   white-space: nowrap;
+  z-index: 20;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 .tooltip-icon {
   cursor: pointer;
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 4px;
+  line-height: 1;
 }
 </style>

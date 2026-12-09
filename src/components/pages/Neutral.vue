@@ -55,12 +55,13 @@
                         <template v-slot:append-item>
                           <div v-intersect="loadNextSubjectsListPage" />
                         </template>
-                        <template v-slot:selection>{{ subject.display_name }}</template>
+                        <template v-slot:selection>{{ subject ? subject.display_name : '' }}</template>
                       </v-autocomplete>
                     </v-col>
                     <v-col cols="1">
                       <v-btn
                         icon
+                        aria-label="Add new subject"
                         @click="openNewSubjectPopup">
                         <v-icon>mdi-plus</v-icon>
                       </v-btn>
@@ -465,7 +466,14 @@ export default {
       tempFilterFrequency: 'default',
       componentKey: 0,
       isAuditoryFeedbackEnabled: false,
+      pollTimer: null,
     };
+  },
+  beforeDestroy() {
+    if (this.pollTimer) {
+      window.clearTimeout(this.pollTimer);
+      this.pollTimer = null;
+    }
   },
   created() {
     const storedValue = localStorage.getItem("auditory_feedback");
@@ -535,23 +543,29 @@ export default {
       this.isMonocularMode = true;
     }
     if (!this.isMonocularMode) {
-      apiInfo("You can now record a neutral pose different than the upright standing pose (e.g., sitting). Select 'Any pose' 'Advanced Settings'.", 8000);
+      apiInfo("You can now record a neutral pose different than the upright standing pose (e.g., sitting). Select 'Any pose' under 'Advanced Settings'.", 8000);
     }
-    this.loadSession(this.$route.params.id)
+    await this.loadSession(this.$route.params.id)
     if (this.$route.query.autoRecord) {
       this.onNext();
     }
 
-    const res = await axios.get(`/sessions/${this.$route.params.id}/get_n_calibrated_cameras/`, {})
-
-    this.n_calibrated_cameras = res.data.data
+    if (!this.isMonocularMode) {
+      try {
+        const res = await axios.get(`/sessions/${this.$route.params.id}/get_n_calibrated_cameras/`, {})
+        this.n_calibrated_cameras = res.data.data
+      } catch (error) {
+        apiError(error, 'checking calibrated cameras')
+      }
+    }
     this.loadSubjectsList(false)
   },
   watch: {
-    subject (newVal, oldVal) {
+    subject (newVal) {
       if (newVal === null) {
         this.clearSubjectSearch()
       }
+      this.isAllInputsValid()
     },
   },
   methods: {
@@ -559,7 +573,11 @@ export default {
     ...mapActions("data", ["loadSubjects", "loadSession"]),
     navigateBack() {
       if (this.isMonocularMode) {
-        this.$router.push('/connect-devices');
+        if (this.session && this.session.id) {
+          this.$router.push(`/${this.session.id}/connect-devices`);
+        } else {
+          this.$router.push('/connect-devices');
+        }
       } else {
         this.$router.push(`/${this.session.id}/calibration`);
       }
@@ -591,9 +609,9 @@ export default {
 
     },
     loadNextSubjectsListPage (isIntersecting) {
-      if (isIntersecting) {
-        this.loadSubjectsList(true)
+      if (isIntersecting && !this.subject_loading && this.loaded_subjects.length >= 40) {
         this.subject_start += 40
+        this.loadSubjectsList(true)
       }
     },
     clearSubjectSearch() {
@@ -640,7 +658,7 @@ export default {
         }
 
         let inputsInvalidSecond;
-        if(this.subject === null || this.subject.id === 'new' || !this.subject || !this.data_sharing || !this.data_sharing_0 ) {
+        if(!this.subject || this.subject.id === 'new' || !this.data_sharing || !this.data_sharing_0 ) {
             inputsInvalidSecond = true
         }
 
@@ -720,6 +738,7 @@ export default {
               this.pollStatus();
             } catch (error) {
               apiError(error);
+              this.busy = false;
             }
           }
         }
@@ -779,12 +798,13 @@ export default {
                 playNeutralFinishedSound()
             }
             this.lastPolledStatus = res.data.status;
-            window.setTimeout(this.pollStatus, 1000);
+            this.pollTimer = window.setTimeout(this.pollStatus, 1000);
             break;
           }
         }
       } catch (error) {
         apiError(error);
+        this.busy = false;
       }
     },
     openAdvancedSettings() {

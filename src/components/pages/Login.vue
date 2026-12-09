@@ -7,9 +7,10 @@
       <h1 class="white--text text-center">Login</h1>
 
       <ValidationObserver
-        tag="div"
+        tag="form"
         class="d-flex flex-column"
         ref="observer"
+        @submit.prevent="onLogin"
         v-slot="{ invalid }">
         
         <ValidationProvider
@@ -21,6 +22,7 @@
           <v-text-field
             label="Username" 
             v-model="username"
+            autocomplete="username"
             dark
             :error="errors.length > 0"
             :error-messages="errors[0]"/>
@@ -35,6 +37,7 @@
           <v-text-field
             label="Password" 
             v-model="password"
+            autocomplete="current-password"
             dark
             :error="errors.length > 0"
             :error-messages="errors[0]"
@@ -52,9 +55,9 @@
 
         <v-btn
           type="submit" 
-          class="white--text mx-0 align-self-center"
-          :disabled="(submitted && invalid) || loading"
-          @click="onLogin()">Login</v-btn>            
+          class="submit-btn white--text mx-0 align-self-center"
+          :loading="loading"
+          :disabled="(submitted && invalid) || loading">Login</v-btn>            
       </ValidationObserver>
 
       <router-link
@@ -70,12 +73,12 @@
       <span class="text-center mt-2"> -- </span>
       
       <span 
-        class="text-center mt-2"><a href="https://www.opencap.ai/get-started">Gather the materials described on our Get Started page before collecting data.</a></span>
+        class="text-center mt-2"><a href="https://www.opencap.ai/get-started" target="_blank" rel="noopener noreferrer">Gather the materials described on our Get Started page before collecting data.</a></span>
       
       <span class="text-center mt-2"> -- </span>
       
       <span 
-        class="text-center mt-2"><a href="https://www.opencap.ai/best-practices">Watch the quick tutorial videos on our Best Practices page before collecting data.</a></span>
+        class="text-center mt-2"><a href="https://www.opencap.ai/best-practices" target="_blank" rel="noopener noreferrer">Watch the quick tutorial videos on our Best Practices page before collecting data.</a></span>
 
     </v-flex>
   </v-layout>
@@ -137,7 +140,6 @@ export default {
           if (remember_device_timestamp && valid_date) {
               // Skip the 2FA step if the user has logged in within the last 90 days
               let res = await axios.get('/check-otp-verified/')
-              console.log(res.data)
               if (res.data.otp_verified) {
                 await this.set_verify()
                 try {
@@ -155,15 +157,9 @@ export default {
 
           if (this.remember_device) {
             await this.setRememberDeviceFlag(true)
-              // localStorage.setItem('remember_device_timestamp', Date.now())
           }
           if(go_to_validate) {
             this.$router.push({ name: 'Verify' })
-          }
-        } else {
-          if (this.password) {
-            this.password = ''
-            this.$refs.observer.reset()
           }
         }
       } catch (error) {
@@ -176,25 +172,20 @@ export default {
 }
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .login-main {
-  button {
+  .submit-btn {
     width: 200px;
   }
-.wrapper-box {
+  .wrapper-box {
     max-height: calc(100vh - 90px);
-    overflow-y: scroll;
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-      display: none;
-    }
+    overflow-y: auto;
   }
   a {
-    text-decoration: none !important;
+    text-decoration: none;
 
     &:hover {
-      text-decoration: underline !important;
+      text-decoration: underline;
     }
   }
 }

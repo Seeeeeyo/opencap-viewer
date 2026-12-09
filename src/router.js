@@ -4,21 +4,21 @@ import store from '@/store/store.js'
 
 import Login from '@/components/pages/Login'
 import Verify from '@/components/pages/Verify'
-import Register from '@/components/pages/Register'
-import ConnectDevices from '@/components/pages/ConnectDevices'
-import Calibration from '@/components/pages/Calibration'
-import Neutral from '@/components/pages/Neutral'
-import Session from '@/components/pages/Session'
 import SelectSession from '@/components/pages/SelectSession'
-import HelloWorld from '@/components/HelloWorld'
-import Dashboard from '@/components/pages/Dashboard'
-import AnalysisDashboard from '@/components/pages/AnalysisDashboard'
-import ResetPassword from '@/components/pages/ResetPassword'
-import NewPassword from '@/components/pages/NewPassword'
-import RecycleBin from "@/components/pages/RecycleBin.vue";
-import Subjects from "@/components/pages/Subjects.vue";
-import ProfilePage from '@/components/pages/ProfilePage'
-import License from '@/components/pages/License'
+
+const Register = () => import('@/components/pages/Register')
+const ConnectDevices = () => import('@/components/pages/ConnectDevices')
+const Calibration = () => import('@/components/pages/Calibration')
+const Neutral = () => import('@/components/pages/Neutral')
+const Session = () => import('@/components/pages/Session')
+const Dashboard = () => import('@/components/pages/Dashboard')
+const AnalysisDashboard = () => import('@/components/pages/AnalysisDashboard')
+const ResetPassword = () => import('@/components/pages/ResetPassword')
+const NewPassword = () => import('@/components/pages/NewPassword')
+const RecycleBin = () => import('@/components/pages/RecycleBin.vue')
+const Subjects = () => import('@/components/pages/Subjects.vue')
+const ProfilePage = () => import('@/components/pages/ProfilePage')
+const License = () => import('@/components/pages/License')
 
 Vue.use(Router)
 
@@ -161,6 +161,7 @@ router.beforeEach((to, from, next) => {
       let institutionalUse = localStorage.getItem('institutional_use')
       if (to.name !== 'License' && (institutionalUse === '' || institutionalUse === 'patient_care' || institutionalUse === 'sports_performance_assessment' || institutionalUse === 'use_in_company')) {
         next({ name: 'License' })
+        return
       }
 
       // If there are no sessions and the next route requires at least one, go to ConnectDevices to create a session.

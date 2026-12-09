@@ -37,14 +37,15 @@ export default {
   actions: {
     async checkToken ({ commit, dispatch }) {
       const token = localStorage.getItem('auth_token')
-      const date = new Date(localStorage.getItem('valid_till'))
-      const verified = localStorage.getItem('auth_verified')
+      const validTill = localStorage.getItem('valid_till')
+      const date = validTill ? new Date(validTill) : null
+      const verified = localStorage.getItem('auth_verified') === 'true'
 
       commit('setVerified', {
         verified: verified
       })
 
-      if (verified && token && new Date() < date) {
+      if (verified && token && date && !isNaN(date.getTime()) && new Date() < date) {
         axios.defaults.headers.common['Authorization'] = 'Token ' + token
         commit('setLoggedIn', {
             loggedIn: true,
@@ -79,11 +80,9 @@ export default {
       const date = new Date()
       date.setTime(date.getTime() + state.sessionTime)
 
-      console.log(res.data)  
-
       localStorage.setItem('valid_till', date.toJSON())
       localStorage.setItem('auth_token', res.data.token)
-      localStorage.setItem('institutional_use', res.data.institutional_use)
+      localStorage.setItem('institutional_use', res.data.institutional_use || '')
       localStorage.setItem('auth_user', username)
       localStorage.setItem('auth_user_id', res.data.user_id)
       commit('setSkipForcingOTP', { value: res.data.otp_challenge_sent })
@@ -91,11 +90,11 @@ export default {
       axios.defaults.headers.common['Authorization'] = `Token ${res.data.token}`
 
       try {
-        let res = await axios.post('/get_user_info/', {
+        let userInfoRes = await axios.post('/get_user_info/', {
           username: username
         })
-        if(res.data.profile_picture)
-          dispatch('set_profile_picture_url', {profile_picture_url: res.data.profile_picture})
+        if(userInfoRes.data.profile_picture)
+          dispatch('set_profile_picture_url', {profile_picture_url: userInfoRes.data.profile_picture})
         else
           dispatch('set_profile_picture_url', {profile_picture_url: '/images/Default_pfp.svg'})
 
@@ -117,21 +116,18 @@ export default {
         commit('setSkipForcingOTP', { value: value })
     },
     async verify ({ state, commit }, { otp_token, remember_device }) {
-      console.log('verify:state.remember_device_flag', state.remember_device_flag, remember_device)
       let data = {
         otp_token,
       }
       if (state.remember_device_flag && remember_device) {
         data.remember_device = true
       }
-      let res = await axios.post('/verify/', data)
+      await axios.post('/verify/', data)
 
       commit('setVerified', {
         verified: true
       })
 
-      const token = localStorage.getItem('auth_token')
-      const username = localStorage.getItem('auth_user')
       localStorage.setItem('auth_verified', true)
       if (state.remember_device_flag && remember_device) {
         localStorage.setItem('remember_device_timestamp', Date.now())
@@ -151,6 +147,10 @@ export default {
         verified: false
       })
 
+      commit('setProfilePicture', {
+        value: '/images/Default_pfp.svg'
+      })
+
       delete axios.defaults.headers.common['Authorization']
       localStorage.removeItem('auth_verified')
       localStorage.removeItem('auth_token')
@@ -159,7 +159,9 @@ export default {
       localStorage.removeItem('valid_till')
       localStorage.removeItem('institutional_use')
 
-      router.push({ name: 'Login' })
+      if (router.currentRoute.name !== 'Login') {
+        router.push({ name: 'Login' }).catch(() => {})
+      }
     },
     async register ({ commit }, data) {
       await axios.post('/register/', data)

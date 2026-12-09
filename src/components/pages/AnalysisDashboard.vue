@@ -112,7 +112,7 @@
                 <v-btn class="w-100 mt-4" :to="{ name: 'SelectSession' }">Back to session list
                 </v-btn>
 
-                <v-btn class="w-100 mt-4" @click="$router.push({ name: 'Session', params: { id: session_selected.id } })">
+                <v-btn class="w-100 mt-4" :disabled="!session_selected" @click="session_selected && $router.push({ name: 'Session', params: { id: session_selected.id } })">
                   Go to Visualizer
                 </v-btn>
 
@@ -218,6 +218,8 @@ export default {
         this.time_position = 0
         this.result = {}
 
+        if (!val) return
+
         this.loadResult()
         if (this.share_subject_id && this.share_token) {
           history.pushState("", "", location.origin + location.pathname + `?trialId=${val.id}&subjectId=${this.share_subject_id}&shareToken=${this.share_token}`);
@@ -234,13 +236,15 @@ export default {
 
         await this.loadAnalysisDashboard({id:this.$route.params.id, subject_id:this.share_subject_id, share_token:this.share_token})
         let given_trial_id = this.$route.query.trialId
-        if (given_trial_id) {
-          let trial_selected = this.dashboard.data.trials.filter(trial => trial.id === given_trial_id)[0]
-          let session_selected = this.dashboard.data.sessions.filter(session => session.id === trial_selected.session_id)[0]
-          let subject_selected = this.dashboard.data.subjects.filter(subject => subject.id === session_selected.subject_id)[0]
-          this.subject_selected = subject_selected
-          this.session_selected = session_selected
-          this.trial_selected = trial_selected
+        if (given_trial_id && this.dashboard.data) {
+          let trial_selected = this.dashboard.data.trials.find(trial => trial.id === given_trial_id)
+          if (trial_selected) {
+            let session_selected = this.dashboard.data.sessions.find(session => session.id === trial_selected.session_id)
+            let subject_selected = session_selected ? this.dashboard.data.subjects.find(subject => subject.id === session_selected.subject_id) : null
+            this.subject_selected = subject_selected || null
+            this.session_selected = session_selected || null
+            this.trial_selected = trial_selected
+          }
         }
     },
     methods: {
@@ -334,7 +338,7 @@ export default {
     },
 }
 </script>
-<style lang="scss">
+<style lang="scss" scoped>
 #body {
   position: relative;
   display: table-cell;

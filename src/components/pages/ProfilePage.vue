@@ -18,11 +18,10 @@
                   </v-img>
                   <v-btn v-if="editable" @click="handleChangeImage">Change image</v-btn>
                   <br v-if="editable"/>
-                  <button @click="handleShareProfileClick">
-                    <v-card-title align="center" justify="center" class="justify-center pb-0">
-                      {{ username_param }} <i class="mdi mdi-share ml-1 me-1 vertical-middle"></i>
-                    </v-card-title>
-                  </button>
+                  <v-btn text class="mt-2" aria-label="Copy profile link" @click="handleShareProfileClick">
+                    <span class="text-h6 text-none">{{ username_param }}</span>
+                    <v-icon right small>mdi-share</v-icon>
+                  </v-btn>
                   <v-card-text class="pa-1">
                     {{institution}}
                   </v-card-text>
@@ -81,7 +80,7 @@
                     </strong>
                   </v-col>
                   <v-col class="col-lg-8">
-                    <a :href="website" target="_blank">
+                    <a :href="safeWebsiteUrl" target="_blank" rel="noopener noreferrer">
                       {{ website }}
                     </a>
                   </v-col>
@@ -287,6 +286,7 @@
                     <v-btn
                       type="submit"
                       class="white--text mx-0 align-self-center mb-6"
+                      :loading="loading"
                       :disabled="(submitted && invalid) || loading"
                       @click="onChangeProfile()">
                         Save Changes
@@ -294,9 +294,9 @@
                   </div>
                 </ValidationObserver>
 
-                <router-link class="text-center mt-6" @click.native="handleDiscard" :to="{ name: 'ProfilePage' }">
+                <v-btn text class="mt-2" @click="handleDiscard">
                   Discard Changes
-                </router-link>
+                </v-btn>
 
           </div>
         </div>
@@ -305,17 +305,11 @@
           <v-col align="center" justify="center" class="mt-8">
 
             <v-row align="center" justify="center">
-              <p>
-                  <label>
-                    <input
-                      type="checkbox"
-                      v-model="isAuditoryFeedbackEnabled"
-                      @change="updateLocalStorage"
-                    />
-                    Enable Voice Auditory Feedback (audio updates for start and completion events).
-                  </label>
-
-              </p>
+              <v-checkbox
+                v-model="isAuditoryFeedbackEnabled"
+                label="Enable Voice Auditory Feedback (audio updates for start and completion events)."
+                @change="updateLocalStorage"
+              />
             </v-row>
 
             <v-row align="center" justify="center">
@@ -329,14 +323,14 @@
               </v-btn>
             </v-row>
             <v-row align="center" justify="center">
-              <router-link class="text-center mt-6" @click.native="handleFinished" :to="{ name: 'ProfilePage' }">
+              <v-btn text class="mt-6" @click="handleFinished">
                 Go Back
-              </router-link>
+              </v-btn>
             </v-row>
           </v-col>
         </div>
 
-          <div v-if="deletingAccount" class="popup" @click="function(){deletingAccount = false;}">
+          <div v-if="deletingAccount" class="popup" @click="handleDiscardDeleteAccount">
               <div class="popup-content" @click.stop>
                 <h2 style="color: #f44336!important;">Delete Account</h2>
                 <br/>
@@ -366,31 +360,31 @@
                     </ValidationProvider>
 
                     <br/>
-                    <v-btn v-if="editable" class="mb-2 red--text" @click="handleDeleteAccount">
+                    <v-btn v-if="editable" class="mb-2 red--text" :disabled="confirm_username !== username" @click="handleDeleteAccount">
                       Delete Account
                     </v-btn>
                   </div>
                 </div>
 
                 <br/>
-                <router-link class="text-center mt-6" @click.native="handleDiscardDeleteAccount" :to="{ name: 'ProfilePage', params: { username: this.username } }">
+                <v-btn text class="mt-4" @click="handleDiscardDeleteAccount">
                   Do not remove my account
-                </router-link>
+                </v-btn>
               </div>
           </div>
 
-          <div v-if="changingImage" class="popup" @click="function(){changingImage = false;}">
+          <div v-if="changingImage" class="popup" @click="handleDiscard">
               <div class="popup-content" @click.stop>
                 <h2>Upload Image</h2>
-                <img class="profile-image-preview rounded-circle img-fluid mt-4" v-if="selectedImage" :src="selectedImage" alt="Uploaded Image">
+                <img class="profile-image-preview rounded-circle img-fluid mt-4" v-if="selectedImage" :src="selectedImage" alt="Uploaded profile preview">
                 <br/>
                 <input type="file" @change="handleImageUploaded" accept="image/*">
                 <br/>
-                <v-btn class="my-4" @click="handleSaveImage()">Save Image</v-btn>
+                <v-btn class="my-4" :loading="loading" :disabled="!selectedImageFile || loading" @click="handleSaveImage()">Save Image</v-btn>
                 <br/>
-                <router-link class="text-center mt-6" @click.native="handleDiscard" :to="{ name: 'ProfilePage', params: { username: this.username } }">
+                <v-btn text class="mt-2" @click="handleDiscard">
                   Discard Changes
-                </router-link>
+                </v-btn>
               </div>
           </div>
 
@@ -424,9 +418,16 @@ export default {
       username: state => state.auth.username,
       profile_picture_url: state => state.auth.profile_picture_url
     }),
+    safeWebsiteUrl() {
+      if (!this.website) return '';
+      const trimmed = this.website.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://${trimmed}`;
+    }
   },
   data() {
     return {
+      submitted: false,
       institution: '',
       profession: '',
       fullName: '',
@@ -488,36 +489,18 @@ export default {
     },
     handleChangeImage() {
       this.changingImage = true;
-      if (this.changingImage) {
-        document.body.addEventListener('click', this.closePopupOnClickOutside);
-      } else {
-        document.body.removeEventListener('click', this.closePopupOnClickOutside);
-      }
     },
-    async handleOpenDeleteAccount() {
+    handleOpenDeleteAccount() {
+      this.confirm_username = '';
       this.deletingAccount = true;
-      if(this.deletingAccount) {
-        document.body.addEventListener('click', this.closePopupOnClickOutside);
-      } else {
-        document.body.removeEventListener('click', this.closePopupOnClickOutside);
-      }
     },
     async handleDeleteAccount() {
-      console.log(this.confirm_username)
-      const formData = new FormData();
-      formData.append('username', this.confirm_username);
       try {
-        const res = await axios.post('/delete-account/', {"confirm":this.confirm_username})
+        const res = await axios.post('/delete-account/', {"confirm": this.confirm_username})
         apiSuccess(res.data)
         this.logout()
       } catch (error) {
-        apiError(error.request.response)
-      }
-    },
-    closePopupOnClickOutside(event) {
-      if (!this.$el.contains(event.target)) {
-        this.changingImage = false;
-        this.deletingAccount = false;
+        apiError(error, 'deleting account')
       }
     },
     handleImageUploaded(event) {
@@ -531,6 +514,10 @@ export default {
       }
     },
     async handleSaveImage() {
+      if (!this.selectedImageFile) {
+        apiError("Please select an image first.");
+        return;
+      }
       this.loading = true;
 
       try {
@@ -541,12 +528,11 @@ export default {
           await this.updateProfilePicture(formData);
 
           // Fetch data again to update profile picture.
-          this.fetchData(this.username);
+          await this.fetchData(this.username);
 
           apiSuccess("Profile picture updated.");
 
           this.changingImage = false;
-          this.loading = false;
       } catch (error) {
         apiError(error, "updating profile picture.");
       }
@@ -556,6 +542,7 @@ export default {
     async fetchData (username) {
       // Get username from url
       this.username_param = username
+      this.userExist = true
 
       // If username from url is authenticated user, editable, if not, not editable.
       if (this.username_param !== this.username) {
@@ -588,16 +575,10 @@ export default {
 
         // If profile picture image is null or undefined, show default image.
         if (profile_picture_url_from_server === undefined || profile_picture_url_from_server === null) {
-          // If current user, update profile picture state. If not, not update (so only picture in profile, and not in
-          // dropdown, is changed. In this case, we assign and show default image.
           if (this.username_param === this.username) {
             this.set_profile_picture_url({profile_picture_url: '/images/Default_pfp.svg'})
-            this.current_user_page_profile_url = '/images/Default_pfp.svg'
-          } else {
-            this.current_user_page_profile_url = '/images/Default_pfp.svg'
           }
-        // If current user, update profile picture state. If not, not update (so only picture in profile, and not in
-        // dropdown, is changed. In this case we assign and show user's uploaded profile image.
+          this.current_user_page_profile_url = '/images/Default_pfp.svg'
         } else if (this.username_param === this.username) {
           this.set_profile_picture_url({profile_picture_url: profile_picture_url_from_server})
           this.current_user_page_profile_url = profile_picture_url_from_server
@@ -606,15 +587,17 @@ export default {
         }
 
       } catch (error) {
-        if (error.response.status === 404) {
-        console.log(error)
+        if (error.response && error.response.status === 404) {
           this.userExist = false;
           apiError("The user \"" + this.username_param + "\" does not exist.")
+        } else {
+          apiError(error, "loading user profile")
         }
       }
     },
     async onChangeProfile() {
       this.loading = true;
+      this.submitted = true;
 
       try {
         if (await this.$refs.observer.validate()) {
@@ -634,7 +617,6 @@ export default {
           apiSuccess("Profile updated.");
 
           this.editing_profile = false;
-          this.loading = false;
         }
       } catch (error) {
         apiError(error, "updating profile.");
@@ -642,9 +624,10 @@ export default {
 
       this.loading = false;
     },
-    onSelectCountry({name, iso2, dialCode}) {
+    onSelectCountry({name, iso2}) {
         this.country = name;
-        this.countryCode = allCountries.find(country => country.name === this.country)['iso2'];
+        const found = allCountries.find(country => country.name === this.country);
+        this.countryCode = iso2 || (found ? found.iso2 : '');
     },
   },
   watch: {
@@ -660,8 +643,7 @@ export default {
 };
 </script>
 
-<style>
-/* Style your popup as needed */
+<style scoped>
 .popup {
   position: fixed;
   top: 0;
@@ -672,24 +654,20 @@ export default {
   display: flex;
   justify-content: center;
   align-items: center;
+  z-index: 1000;
 }
 
 .popup-content {
   background: #222;
   padding: 20px;
   border-radius: 8px;
-}
-
-.close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  cursor: pointer;
+  max-width: 90vw;
 }
 
 .profile-image-preview {
-  width: 20em;
-  height: 20em;
+  width: 12em;
+  height: 12em;
+  object-fit: cover;
   border-radius: 50%;
 }
 </style>

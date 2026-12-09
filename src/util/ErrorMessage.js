@@ -23,56 +23,42 @@ function getField (key, value) {
  * @returns {String} - extracted & formatted error message
  */
 function processErrorMessage (err, operation) {
+  if (!err) return operation ? `An error occurred while ${operation}.` : 'An unexpected error occurred.'
+
   // switch to response object
   let error = err.response ? err.response : err
 
   // message caption
-  let res = ""
-
+  let messages = []
 
   // if error is object
-  if (typeof(error) === "object") {
+  if (typeof(error) === "object" && error !== null) {
     if (error.data && typeof(error.data) === "object") {
-
       Object.keys(error.data).forEach(key => {
         let x = error.data[key]
 
         if (Array.isArray(x)) {
           x.forEach(y => {
-            res += y
+            if (y) messages.push(String(y))
           })
-        } else {
-          res += x
+        } else if (x !== null && x !== undefined) {
+          messages.push(String(x))
         }
       })
+    } else if (typeof error.data === "string" && error.data.trim()) {
+      messages.push(error.data)
+    } else if (err.message) {
+      messages.push(err.message)
     } else {
-      res += `${err.toString()}`
+      messages.push(`${err.toString()}`)
     }
-
-    // status text and code
-/*    if (error.statusText) {
-      res += `<br/>HTTP status: ${error.statusText}`
-
-      if (error.status) {
-        res += ` (${error.status})`
-      }
-    } else {
-      // check for HTTP status without statusText
-      if (error.status) {
-        res += `<br/>HTTP status code: ${error.status}`
-      }
-    }*/
+  } else if (Array.isArray(error)) {
+    messages.push(...error.map(String))
   } else {
-    if (Array.isArray(error)) {
-      res += error.join('<br/>')
-    } else {
-      // should be a string
-      res += `${error}`
-    }
+    messages.push(`${error}`)
   }
 
-  console.log(res)
-  return res
+  return messages.join('<br/>')
 }
 
 /**

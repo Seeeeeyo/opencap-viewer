@@ -3,6 +3,14 @@ import router from '@/router'
 import Vue from 'vue'
 import { formatDate } from '@/util/DateFormat.js'
 
+function getSafeSyncDownloadAllowed() {
+  try {
+    return JSON.parse(localStorage.getItem("isSyncDownloadAllowed"))
+  } catch (e) {
+    return false
+  }
+}
+
 export default {
   namespaced: true,
   state: {
@@ -72,17 +80,17 @@ export default {
     },
     subjectTags: {},
     trialTags: {},
-    isSyncDownloadAllowed: JSON.parse(localStorage.getItem("isSyncDownloadAllowed")),
+    isSyncDownloadAllowed: getSafeSyncDownloadAllowed(),
     analysis: {}
   },
   mutations: {
-    setAnalysis(state, trial, analysisData){
-      state.analysis[trial.id] = {
+    setAnalysis(state, { trial, analysisData }){
+      Vue.set(state.analysis, trial.id, {
         isInvokeInProgress: analysisData.isInvokeInProgress,
         isInvokeDone: analysisData.isInvokeDone,
         functionId: analysisData.functionId,
         result: analysisData.result
-      }
+      })
     },
     setAnalysisDahboardList (state, analysis_dashboards) {
       state.analysis_dashboards = analysis_dashboards;
@@ -202,20 +210,18 @@ export default {
         }
       }
     },
-    setAnalysisFunctionResult(state, functionId, result){
+    setAnalysisFunctionResult(state, { functionId, result }){
       const index = state.analysisFunctions.findIndex((func) => (func.id === functionId));
       if (index >= 0) {
         const analysisFunction = state.analysisFunctions[index];
         analysisFunction.results.push(result);
-        // Vue.set(state.analysisFunctions, index, analysisFunction);
       }
     },
-    resetAnalysisFunctionResult(state, functionId, trialId){
+    resetAnalysisFunctionResult(state, { functionId, trialId }){
       const index = state.analysisFunctions.findIndex((func) => (func.id === functionId));
       if (index >= 0) {
         const analysisFunction = state.analysisFunctions[index];
         analysisFunction.results = analysisFunction.results.filter(result => result.trial.id !== trialId);
-        // Vue.set(state.analysisFunctions, index, analysisFunction);
       }
     },
     setConnectDevices (state, { cameras }) {
@@ -256,6 +262,7 @@ export default {
       state.rows = 4
       state.cols = 5
       state.squareSize = 35
+      state.placement = 'Perpendicular'
       // step 4
       state.identifier = ''
       state.weight = 70
@@ -264,12 +271,18 @@ export default {
       state.gender = 'woman'
       state.data_sharing = ''
       state.scaling_setup = 'upright_standing_pose'
-      state.pose_model = 'openpose'
+      state.pose_model = 'hrnet'
       state.openSimModel = 'LaiUhlrich2022'
       state.augmenter_model = 'v0.3'
       state.filter_frequency = 'default'
       // step 5
       state.trialName = ''       
+    },
+    removeSession (state, sessionId) {
+      const index = state.sessions.findIndex(t => t.id === sessionId);
+      if (index >= 0) {
+        state.sessions.splice(index, 1);
+      }
     },
     addTrial (state, trial) {
       state.session.trials.push(trial)
@@ -334,31 +347,24 @@ export default {
     },
     async loadSession ({ state, commit }, id) {
       const sessionId = id || state.session.id
+      if (!sessionId) return
 
-      var res;
       try {
-        res = await axios.get(`/sessions/${sessionId}/`)
+        const res = await axios.get(`/sessions/${sessionId}/`)
         commit('setSession', res.data)
       } catch (e) {
-        if (e.response.status === 401) {
-          router.push({ name: 'Login' })
+        if (e.response && e.response.status === 401) {
+          if (router.currentRoute.name !== 'Login') {
+            router.push({ name: 'Login' }).catch(() => {})
+          }
         }
       }
-
-
     },
-    // async trashExistingTrial ({ state, commit }, trial) {
-    //   const sessionId = id || state.session.id
-    //
-    //   const res = await axios.post(`/sessions/${sessionId}/trash/`)
-    //   commit('updateSession', res.data)
-    // },
 
     async permanentRemoveExistingSession ({ state, commit }, id) {
       const sessionId = id || state.session.id
-      const index = state.sessions.findIndex(t => t.id === sessionId);
-      const res = await axios.post(`/sessions/${sessionId}/permanent_remove/`)
-      state.sessions.splice(index, 1);
+      await axios.post(`/sessions/${sessionId}/permanent_remove/`)
+      commit('removeSession', sessionId)
     },
     async trashExistingSession ({ state, commit }, id) {
       const sessionId = id || state.session.id
@@ -441,7 +447,7 @@ export default {
         }
       }
     },
-    async loadSubjects({ state, commit }, {session_id}) {
+    async loadSubjects({ state, commit }, {session_id} = {}) {
       try {
         let subjects = []
         let start = 0
@@ -460,24 +466,9 @@ export default {
             params: r_params
           })
 
-          let tagPromises = []
-          for (let i = 0; i < res.data.length; i++) {
-            const tagPromise = axios.get(`/subject-tags/${res.data[i].id}/get_tags_subject/`)
-              .then((tags) => {
-                res.data[i].subject_tags = tags.data.map(tag => tag.tag);
-              }).catch((error) => {
-                if (error.response && error.response.status === 404) {
-                  console.error('Subject tags not found for the given ID:', error);
-                } else {
-                  console.error('Error fetching subject tags:', error);
-                }
-              });
-
-            tagPromises.push(tagPromise);
-          }
-
-          subjects = subjects.concat(res.data.subjects)
-          if (res.data.subjects.length < quantity) {
+          const batch = Array.isArray(res.data.subjects) ? res.data.subjects : []
+          subjects = subjects.concat(batch)
+          if (batch.length < quantity) {
             moreDataAvailable = false
           } else {
               start += quantity
@@ -533,7 +524,6 @@ export default {
       });
 
       commit("updateSubjectTags", resultObject)
-      this.subjectTags = resultObject
     },
     async loadTrialTags({ state, commit }) {
       const response = await fetch('/tags/trialTags.json');
@@ -548,7 +538,6 @@ export default {
       });
 
       commit("updateTrialTags", resultObject)
-      this.trialTags = resultObject
     }
   }
 

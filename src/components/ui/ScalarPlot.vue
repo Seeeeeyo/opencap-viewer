@@ -85,14 +85,14 @@ export default {
       return `background: ${bar_color} ;width: ${bar_width}%; color: ${text_color};`;
     },
     buildValueStyles(value, min, max) {
-      let percent = (value - min) / (max - min) * 100;
+      let percent = max === min ? 50 : ((value - min) / (max - min)) * 100;
       return `position: relative;margin-top: -33px;margin-left:${percent}%;`
     }
   }
 };
 </script>
 
-<style>
+<style scoped>
 .plot-caption {
   font-size: 16px;
 }

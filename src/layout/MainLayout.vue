@@ -50,14 +50,7 @@
 export default {
   name: 'MainLayout',
   data () {
-    return {
-      routes: [
-        { title: 'Connect Devices', path: '/connect-devices' },
-        { title: 'Calibration', path: '/calibration' },
-        { title: 'Neutral', path: '/neutral' },
-        { title: 'Session', path: '/session' }
-      ]
-    }
+    return {}
   },
   props: {
     leftButton: {
@@ -84,23 +77,6 @@ export default {
     fixedHeight: {
       type: Boolean,
       default: true
-    }
-  },
-  computed: {
-    page: {
-      get () {
-        return this.step
-      },
-      set (value) {
-        if (this.step !== value) {
-          this.$router.push({ name: `Step${value}` })
-        }
-      }
-    }
-  },
-  methods: {
-    current (index) {
-      return this.routes[index] === this.$route.path
     }
   }
 }

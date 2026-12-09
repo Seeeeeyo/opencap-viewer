@@ -1,13 +1,13 @@
 <template>
   <div class="scalar-value-wrapper">
     <div v-for="(row, row_idx) in sortedInfoText"
-         :key="row_idx"
+         :key="'info-' + row_idx"
          :class="row.classes">
       <div class="info-label">{{ row.label }}</div>
       <div class="info-text">{{ row.text }}</div>
     </div>
     <div v-for="(row, row_idx) in sortedMetrics"
-         :key="row_idx"
+         :key="'metric-' + row_idx"
          :class="row.classes">
       <div class="label-text">{{ row.label }}</div>
       <div class="scalar-text">{{ row.value }} &plusmn; {{ row.std }}</div>
@@ -18,19 +18,21 @@
 <script>
 export default {
   props: ["trialID", 'timePosition', 'result', 'block'],
-  name: "squat-analysis",
+  name: "scalar-value",
   computed: {
     sortedMetrics() {
+      if (!this.result || !this.result.metrics) return [];
       return Object.keys(this.result.metrics).sort().map((x) => this.result.metrics[x]);
     },
     sortedInfoText() {
+      if (!this.result || !this.result.info_text) return [];
       return Object.keys(this.result.info_text).sort().map((x) => this.result.info_text[x]);
     }
   }
 };
 </script>
 
-<style>
+<style scoped>
 .info-label {
   font-size: 16px;
   text-align: center;

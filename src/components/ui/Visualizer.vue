@@ -43,12 +43,9 @@ import * as THREE from 'three'
 import * as THREE_OC from '@/orbitControls'
 import { apiError } from '@/util/ErrorMessage.js'
 import VideoNavigation from '@/components/ui/VideoNavigation'
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import SpeedControl from '@/components/ui/SpeedControl'
 import { mapState } from 'vuex'
-
-
-const objLoader = new OBJLoader();
+import { resolveGeometryFolders, loadGeometryWithFallback } from '@/util/geometryLoader.js'
 
 
 export default {
@@ -78,9 +75,20 @@ export default {
             trialLoading: false,
             timeStart: 0,
             timeEnd: 0,
+            animationFrameId: null,
+        }
+    },
+    beforeDestroy() {
+        this.stopAnimation()
+        if (this.renderer) {
+            this.renderer.dispose()
+            this.renderer = null
         }
     },
     computed: {
+        ...mapState({
+            session: state => state.data.session,
+        }),
         videoControlsDisabled() {
             return !this.trial || this.frames.length === 0
         },
@@ -93,8 +101,10 @@ export default {
         },
     },
     async mounted(){
-        this.timeStart = this.result.indices.start
-        this.timeEnd = this.result.indices.end
+        if (this.result && this.result.indices) {
+            this.timeStart = this.result.indices.start
+            this.timeEnd = this.result.indices.end
+        }
         await this.loadTrial(this.trialID);
     },
     methods: {
@@ -235,16 +245,15 @@ export default {
                                 }
 
                                 // add bones
+                                const geometryFolders = resolveGeometryFolders(this.session, this.animation_json);
                                 for (let body in this.animation_json.bodies) {
                                     let bd = this.animation_json.bodies[body]
                                     bd.attachedGeometries.forEach((geom) => {
-                                        let path = 'https://mc-opencap-public.s3.us-west-2.amazonaws.com/geometries/' + geom.substr(0, geom.length - 4) + ".obj";
-                                        objLoader.load(path, (root) => {
+                                        loadGeometryWithFallback(geom, geometryFolders, (root) => {
                                             root.castShadow = true;
                                             root.receiveShadow = true;
                                             root.traverse(function (child) {
                                                 if (child instanceof THREE.Mesh) {
-                                                    //                               child.receiveShadow = true;
                                                     child.castShadow = true;
                                                 }
                                             });
@@ -288,11 +297,18 @@ export default {
                 this.camera.updateProjectionMatrix();
             }
         },
+        stopAnimation() {
+            if (this.animationFrameId !== null) {
+                cancelAnimationFrame(this.animationFrameId)
+                this.animationFrameId = null
+            }
+        },
         animate() {
-            // cancel display cycle if loading of new trial started
-            if (!this.trialLoading) {
-                requestAnimationFrame(this.animate)
+            if (!this.trialLoading && this.playing) {
+                this.animationFrameId = requestAnimationFrame(this.animate)
                 this.animateOneFrame()
+            } else {
+                this.animationFrameId = null
             }
         },
         timeToFrame(time) {
@@ -411,29 +427,32 @@ export default {
         },
         eachVideo(func) {
             this.videos.forEach((video, index) => {
-                func(this.videoElement(index))
+                const vid = this.videoElement(index)
+                if (vid) func(vid)
             })
         },
         togglePlay(value) {
             this.playing = value
 
             if (this.playing) {
+                this.stopAnimation()
                 this.animate()
 
-                this.videos.forEach((video, index) => {
-                    const vid_element = this.videoElement(index)
-                    vid_element.play()
+                this.eachVideo(vid_element => {
+                    vid_element.play().catch(() => {})
                 })
 
             } else {
-                this.videos.forEach((video, index) => {
-                    const vid_element = this.videoElement(index)
+                this.stopAnimation()
+                this.eachVideo(vid_element => {
                     vid_element.pause()
                 })
             }
         },
         onNavigate(frame) {
-            const step = this.vid0().duration / this.frames.length
+            const firstVideo = this.vid0()
+            if (!firstVideo || !firstVideo.duration || !this.frames.length) return
+            const step = firstVideo.duration / this.frames.length
             const newPosition = frame * step
 
             this.eachVideo(videoElement => {
@@ -443,8 +462,10 @@ export default {
             this.animateOneFrame()
         },
         onChangeTime(time) {
+            const numericTime = parseFloat(time)
+            if (isNaN(numericTime)) return
             this.eachVideo(videoElement => {
-                videoElement.currentTime = time
+                videoElement.currentTime = numericTime
             })
 
             this.animateOneFrame()
@@ -456,7 +477,7 @@ export default {
 }
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 
 .video-player {
     height: calc(100% - 64px);

@@ -6,16 +6,16 @@
 
       <v-card>
         <v-card-text>
-          <h3 class="white--text text-center" v-if="!secondaryMessage">
+          <h1 class="text-h6 white--text text-center" v-if="!secondaryMessage">
             OpenCap is free for academic research and educational use
-            (<a href="https://www.opencap.ai/terms-conditions" style="color: #7799cf; text-decoration: underline;" >Terms & Conditions</a>).
-            Please identify how you use / intend to use OpenCap:</h3>
-          <h3 class="white--text text-center" v-else>
-            Your previously indicated that you intended to use OpenCap for
-            an application not permitted by the OpenCap license. Has you intended use changed?
+            (<a href="https://www.opencap.ai/terms-conditions" target="_blank" rel="noopener noreferrer" style="color: #7799cf; text-decoration: underline;" >Terms &amp; Conditions</a>).
+            Please identify how you use / intend to use OpenCap:</h1>
+          <h1 class="text-h6 white--text text-center" v-else>
+            You previously indicated that you intended to use OpenCap for
+            an application not permitted by the OpenCap license. Has your intended use changed?
             OpenCap is free for academic research and educational use
-            (<a href="https://www.opencap.ai/terms-conditions" style="color: #7799cf; text-decoration: underline;" >Terms & Conditions</a>).
-            Please identify how you use / intend to use OpenCap:</h3>
+            (<a href="https://www.opencap.ai/terms-conditions" target="_blank" rel="noopener noreferrer" style="color: #7799cf; text-decoration: underline;" >Terms &amp; Conditions</a>).
+            Please identify how you use / intend to use OpenCap:</h1>
 
           <v-radio-group v-model="institutionalUse" @change="submit(false)">
             <v-radio label="Patient care" value="patient_care"></v-radio>
@@ -33,7 +33,7 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn @click="submit(true)" :disabled="institutionalUse == '' || notPermitted">Submit</v-btn>
+          <v-btn @click="submit(true)" :disabled="!institutionalUse || notPermitted">Submit</v-btn>
         </v-card-actions>
       </v-card>
 
@@ -60,7 +60,7 @@ export default {
     },
   },
   mounted() {
-    this.institutionalUse = localStorage.getItem('institutional_use')
+    this.institutionalUse = localStorage.getItem('institutional_use') || ''
     if (this.notPermitted) {
       this.secondaryMessage = true
     }

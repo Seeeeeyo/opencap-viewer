@@ -85,7 +85,7 @@
           Download Chart
         </v-btn>
 
-        <v-btn class="w-100 mt-4" @click="$router.push({ name: 'Session', params: { id: current_session_id } })">
+        <v-btn v-if="current_session_id" class="w-100 mt-4" @click="$router.push({ name: 'Session', params: { id: current_session_id } })">
           Go to Visualizer
         </v-btn>
 
@@ -244,7 +244,7 @@ export default {
     },
 
     onResetZoom() {
-        const chart = this.$refs.chartRef.getCurrentChart();
+        const chart = this.$refs.chartRef && this.$refs.chartRef.getCurrentChart();
         if (chart) {
           chart.resetZoom();
         }
@@ -348,66 +348,61 @@ export default {
       this.loadTrialResults()
     },
     async loadTrialResults() {
-      // Show spinner and hide chart until finished.
-      document.getElementById("spinner-layer").style.display = "block";
-      document.getElementById("chart").style.display = "None";
+      const spinner = document.getElementById("spinner-layer");
+      const chart = document.getElementById("chart");
+      if (spinner) spinner.style.display = "block";
+      if (chart) chart.style.display = "none";
 
-      for (let i=0; i < this.selected_trials.length; i++) {
-        // let trial_id = this.selected_trials[i].trial_selected.id
-        if (this.selected_trials[i].trial_selected === null) { continue}
-        let ik_results = this.selected_trials[i].trial_selected.results.filter(element => element.tag == "ik_results")
+      try {
+        for (let i=0; i < this.selected_trials.length; i++) {
+          if (!this.selected_trials[i].trial_selected) { continue }
+          let ik_results = this.selected_trials[i].trial_selected.results.filter(element => element.tag == "ik_results")
 
-        if (ik_results && ik_results.length > 0) {
-          let data
-          const url = ik_results[0].media
+          if (ik_results && ik_results.length > 0) {
+            let data
+            const url = ik_results[0].media
 
-          if (url.startsWith(axios.defaults.baseURL)) {
-            const res = await axios.get(url)
-            data = res.data
-          } else {
-            let axiosClean = axios.create()
+            if (url.startsWith(axios.defaults.baseURL)) {
+              const res = await axios.get(url)
+              data = res.data
+            } else {
+              let axiosClean = axios.create()
 
-            const res = await axiosClean.get(url, {
-              // Deleting Authorization header, because we have one as global Axios
-              // Do not pass out user token to 3rd party sites
-              transformRequest: [(data, headers) => {
-                delete headers.common.Authorization
-                return data
-              }]
-            })
+              const res = await axiosClean.get(url, {
+                transformRequest: [(data, headers) => {
+                  delete headers.common.Authorization
+                  return data
+                }]
+              })
 
-            data = res.data
+              data = res.data
+            }
+
+            var lines = data.split("\n");
+            let k = 0;
+            while (k < lines.length && lines[k].trim() !== "endheader") {
+              k++;
+            }
+            do {
+              k++;
+            } while (k < lines.length && lines[k].trim() === "");
+
+            if (k < lines.length) {
+              this.x_quantities = lines[k].trim().split("\t");
+              this.y_quantities = this.x_quantities.slice();
+              this.y_quantities.shift();
+              this.x_quantity_selected = this.x_quantities[0]
+            }
           }
-
-          // Split file in lines.
-          var lines = data.split("\n");
-
-          // Process line by line. First obtain number of rows and number of columns.
-          let k = 0;
-          while (lines[k].trim() !== "endheader") {
-            k++;
-          }
-
-          // Skip endHeader and possible blank lines.
-          do {
-            k++;
-          } while (lines[k].trim() === "");
-
-          // Get column names.
-          this.x_quantities = lines[k].trim().split("\t");
-          // Create copy for y_quantities and remove time.
-          this.y_quantities = this.x_quantities.slice();
-          this.y_quantities.shift();
-          this.x_quantity_selected = this.x_quantities[0]
         }
 
+        await this.drawChart()
+      } catch (error) {
+        apiError(error, 'loading trial results')
+      } finally {
+        if (spinner) spinner.style.display = "none";
+        if (chart) chart.style.display = "block";
       }
-
-      await this.drawChart()
-
-      // Show chart and hide spinner.
-      document.getElementById("spinner-layer").style.display = "None";
-      document.getElementById("chart").style.display = "block";
     },
     async drawChart() {
       // Show spinner and hide chart until finished.
@@ -785,7 +780,7 @@ export default {
 }
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 #body {
   position: relative;
   display: table-cell;

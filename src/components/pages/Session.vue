@@ -27,14 +27,12 @@
                     :class="{ selected: isSelected(t) }">
                     <Status :value="t" :class="trialClasses(t)" @click="loadTrial(t)" />
                     <div class="">
-                      <v-menu
-                          v-model="t.isMenuOpen"
-                          offset-y
-                        >
+                      <v-menu offset-y>
                         <template v-slot:activator="{ on, attrs }">
                           <v-btn
-                              icon
+                            icon
                             dark
+                            aria-label="Trial actions"
                             v-bind="attrs"
                             v-on="on"
                           >
@@ -48,140 +46,18 @@
                           <v-list-item link v-if="!t.trashed && t.name !== 'neutral'" @click="analysisDialog(t)">
                             <v-list-item-title>Analysis</v-list-item-title>
                           </v-list-item>
-
                           <v-list-item link @click="addTagTrialDialog(t)">
                             <v-list-item-title>Edit Tags</v-list-item-title>
                           </v-list-item>
-
-                            <v-dialog
-                                    v-model="remove_dialog"
-                                    v-click-outside="clickOutsideDialogTrialHideMenu"
-                                    max-width="500">
-                              <template v-slot:activator="{ on }">
-                                <v-list-item link v-show="!t.trashed" v-on="on">
-                                  <v-list-item-title>Trash</v-list-item-title>
-                                </v-list-item>
-                              </template>
-                              <v-card>
-                                <v-card-text class="pt-4">
-                                  <v-row class="m-0">
-                                    <v-col cols="2">
-                                      <v-icon x-large color="red">mdi-close-circle</v-icon>
-                                    </v-col>
-                                    <v-col cols="10">
-                                      <p>
-                                        Do you want to trash trial {{t.name}}?
-                                        You will be able to restore it for 30 days. After that,
-                                        this trial will be permanently removed.
-                                      </p>
-                                    </v-col>
-                                  </v-row>
-                                </v-card-text>
-                                <v-card-actions>
-                                  <v-spacer></v-spacer>
-                                  <v-btn
-                                    color="blue darken-1"
-                                    text
-                                    @click="t.isMenuOpen = false; remove_dialog = false"
-                                  >
-                                    No
-                                  </v-btn>
-                                  <v-btn
-                                    color="red darken-1"
-                                    text
-                                    @click="t.isMenuOpen = false; remove_dialog = false; trashTrial(t)"
-                                  >
-                                    Yes
-                                  </v-btn>
-                                </v-card-actions>
-                              </v-card>
-                            </v-dialog>
-
-                            <v-dialog
-                                    v-model="restore_dialog"
-                                    v-click-outside="clickOutsideDialogTrialHideMenu"
-                                    max-width="500">
-                              <template v-slot:activator="{ on }">
-                                <v-list-item link v-show="t.trashed" v-on="on">
-                                  <v-list-item-title>Restore</v-list-item-title>
-                                </v-list-item>
-                              </template>
-                              <v-card>
-                                <v-card-text class="pt-4">
-                                  <v-row class="m-0">
-                                    <v-col cols="2">
-                                      <v-icon x-large color="green">mdi-undo-variant</v-icon>
-                                    </v-col>
-                                    <v-col cols="10">
-                                      <p>
-                                        Do you want to restore trial {{t.name}}?
-                                      </p>
-                                    </v-col>
-                                  </v-row>
-                                </v-card-text>
-                                <v-card-actions>
-                                  <v-spacer></v-spacer>
-                                  <v-btn
-                                    color="blue darken-1"
-                                    text
-                                    @click="t.isMenuOpen = false; restore_dialog = false"
-                                  >
-                                    No
-                                  </v-btn>
-                                  <v-btn
-                                    color="green darken-1"
-                                    text
-                                    @click="t.isMenuOpen = false; restore_dialog = false; restoreTrial(t)"
-                                  >
-                                    Yes
-                                  </v-btn>
-                                </v-card-actions>
-                              </v-card>
-                            </v-dialog>
-
-                            <v-dialog
-                                    v-model="permanent_delete_dialog"
-                                    v-click-outside="clickOutsideDialogTrialHideMenu"
-                                    max-width="500">
-                              <template v-slot:activator="{ on }">
-                                <v-list-item link v-show="!t.trashed" v-on="on">
-                                  <v-list-item-title >Delete</v-list-item-title>
-                                </v-list-item>
-                              </template>
-                              <v-card>
-                                <v-card-text class="pt-4">
-                                  <v-row class="m-0">
-                                    <v-col cols="2">
-                                      <v-icon x-large color="red">mdi-close-circle</v-icon>
-                                    </v-col>
-                                    <v-col cols="10">
-                                      <p>
-                                        Do you want to permanently delete trial {{t.name}}?
-                                        This action cannot be undone. Use Trash to keep the ability to restore the trial.
-                                      </p>
-                                    </v-col>
-                                  </v-row>
-                                </v-card-text>
-                                <v-card-actions>
-                                  <v-spacer></v-spacer>
-                                  <v-btn
-                                    color="blue darken-1"
-                                    text
-                                    @click="t.isMenuOpen = false; permanent_delete_dialog = false"
-                                  >
-                                    No
-                                  </v-btn>
-                                  <v-btn
-                                    color="red darken-1"
-                                    text
-                                    @click="t.isMenuOpen = false; permanent_delete_dialog = false; permanentDeleteTrial(t)"
-                                  >
-                                    Yes
-                                  </v-btn>
-                                </v-card-actions>
-                              </v-card>
-                            </v-dialog>
-
+                          <v-list-item link v-show="!t.trashed" @click="openRemoveDialog(t)">
+                            <v-list-item-title>Trash</v-list-item-title>
+                          </v-list-item>
+                          <v-list-item link v-show="t.trashed" @click="openRestoreDialog(t)">
+                            <v-list-item-title>Restore</v-list-item-title>
+                          </v-list-item>
+                          <v-list-item link v-show="!t.trashed" @click="openPermanentDeleteDialog(t)">
+                            <v-list-item-title>Delete</v-list-item-title>
+                          </v-list-item>
                         </v-list>
                       </v-menu>
                     </div>
@@ -190,7 +66,7 @@
                 </div>
             </div>
 
-            <v-btn class="mt-4 w-100" @click="toggleSessionMenuButtons()">
+            <v-btn class="mt-4 w-100" :aria-label="showSessionMenuButtons ? 'Collapse session menu' : 'Expand session menu'" @click="toggleSessionMenuButtons()">
                 <v-icon v-if="showSessionMenuButtons">mdi-menu-down</v-icon>
                 <v-icon v-else>mdi-menu-up</v-icon>
             </v-btn>
@@ -271,7 +147,7 @@
                                 <v-icon x-large color="green">mdi-download</v-icon>
                             </v-col>
                             <v-col cols="10">
-                                <p v-if="isArchiveInProgress & !isArchiveDone">
+                                <p v-if="isArchiveInProgress && !isArchiveDone">
                                     <v-progress-circular  indeterminate class="mr-2" color="grey" size="14" width="2" />
                                     Download in progress
                                 </p>
@@ -320,7 +196,7 @@
                     Download data (old)
                 </v-btn>
 
-                <v-btn small class="mt-4 w-100" @click="$router.push({ name: 'Dashboard', params: { id: session.id, trialId: trial.name  } })">
+                <v-btn small class="mt-4 w-100" @click="$router.push({ name: 'Dashboard', params: { id: session.id, trialId: trial ? trial.name : undefined } })">
                     Dashboard kinematics
                 </v-btn>
 
@@ -448,9 +324,8 @@
 
   <v-dialog
       v-model="showAnalysisDialog"
-      v-click-outside="clickOutsideDialogTrialHideMenu"
       max-width="800">
-    <v-card>
+    <v-card v-if="session.trials[trial_analysis_index]">
         <v-card-title>Advanced Analysis</v-card-title>
         <v-card-text v-if="analysisFunctions.length > 0">
 
@@ -462,7 +337,7 @@
                 <v-col cols="3">
                   {{ func.title }}
 
-                  <v-tooltip bottom v-if="func.info.length > 0">
+                  <v-tooltip bottom v-if="func.info && func.info.length > 0">
                     <template v-slot:activator="{ on }">
                       <v-icon v-on="on"> mdi-help-circle-outline </v-icon>
                     </template>
@@ -472,7 +347,7 @@
                 </v-col>
                 <v-col cols="5">{{ func.description }}</v-col>
                 <v-col cols="4">
-                  <v-btn small v-if="func.trials.includes(session.trials[trial_analysis_index].id)" :disabled="session.trials[trial_analysis_index].id in func.trials">
+                  <v-btn small v-if="func.trials.includes(session.trials[trial_analysis_index].id)" disabled>
                       <span >
                           <v-progress-circular  indeterminate class="mr-2" color="grey" size="14" width="2" />
                           Calculating...
@@ -490,7 +365,7 @@
                         <span :style="func.states[session.trials[trial_analysis_index].id].state == 'failed'? 'color:red' : 'color:green'">{{ func.states[session.trials[trial_analysis_index].id].state }}</span>
                         <v-menu offset-y>
                             <template v-slot:activator="{ on, attrs }">
-                            <v-btn icon dark v-bind="attrs" v-on="on" >
+                            <v-btn icon dark aria-label="Analysis options" v-bind="attrs" v-on="on" >
                                 <v-icon>mdi-menu</v-icon>
                             </v-btn>
                             </template>
@@ -498,7 +373,7 @@
                             <v-list>
                                 <v-list-item link
                                     @click="invokeAnalysisFunction(func.id, session.trials[trial_analysis_index].id, session.trials[trial_analysis_index]?.name)"
-                                    :disabled="trial_analysis_index in func.trials">
+                                    :disabled="func.trials.includes(session.trials[trial_analysis_index].id)">
                                     Re-run
                                 </v-list-item>
                                 <v-list-item
@@ -522,22 +397,84 @@
         </v-card-text>
         <v-card-actions>
         <v-spacer></v-spacer>
-        <v-btn
-        color="blue darken-1"
-        text
-        v-if="analysisFunctions.length > 0"
-      >
-        Reset results
-      </v-btn>
       <v-btn
         color="red darken-1"
         text
-        @click="session.trials[trial_analysis_index].isMenuOpen = false; showAnalysisDialog = false;"
+        @click="showAnalysisDialog = false"
       >
         Close
       </v-btn>
         </v-card-actions>
     </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="remove_dialog" max-width="500">
+      <v-card v-if="activeTrial">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="red">mdi-close-circle</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to trash trial {{ activeTrial.name }}?
+                You will be able to restore it for 30 days. After that,
+                this trial will be permanently removed.
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="remove_dialog = false">No</v-btn>
+          <v-btn color="red darken-1" text @click="remove_dialog = false; trashTrial(activeTrial)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="restore_dialog" max-width="500">
+      <v-card v-if="activeTrial">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="green">mdi-undo-variant</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to restore trial {{ activeTrial.name }}?
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="restore_dialog = false">No</v-btn>
+          <v-btn color="green darken-1" text @click="restore_dialog = false; restoreTrial(activeTrial)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="permanent_delete_dialog" max-width="500">
+      <v-card v-if="activeTrial">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="red">mdi-close-circle</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to permanently delete trial {{ activeTrial.name }}?
+                This action cannot be undone. Use Trash to keep the ability to restore the trial.
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="permanent_delete_dialog = false">No</v-btn>
+          <v-btn color="red darken-1" text @click="permanent_delete_dialog = false; permanentDeleteTrial(activeTrial)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
     </v-dialog>
     </div>
 </template>
@@ -554,8 +491,8 @@ import Status from '@/components/ui/Status'
 import * as THREE from 'three'
 import * as THREE_OC from '@/orbitControls'
 import VideoNavigation from '@/components/ui/VideoNavigation'
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import SpeedControl from '@/components/ui/SpeedControl'
+import { resolveGeometryFolders, loadGeometryWithFallback } from '@/util/geometryLoader.js'
 
 let openpose_bones = [
   [20, 21],
@@ -582,8 +519,6 @@ var a0 = 0;
 var a1 = 1;
 var a2 = 2;
 
-const objLoader = new OBJLoader();
-
 export default {
     name: 'Session',
     components: {
@@ -603,6 +538,8 @@ export default {
             remove_dialog: false,
             restore_dialog: false,
             permanent_delete_dialog: false,
+            activeTrial: null,
+            animationFrameId: null,
             show_trashed: false,
             menu: [],
             busy: false,
@@ -785,20 +722,30 @@ export default {
     this.cancelPoll()
     this.cancelRecordTimer()
     this.cancelTrialsPoll()
+    this.stopAnimation()
 
     if (this.resizeObserver) {
-      this.resizeObserver.unobserve(this.$refs.mocap)
+      this.resizeObserver.disconnect()
+      this.resizeObserver = null
+    }
+    if (this.renderer) {
+      this.renderer.dispose()
+      this.renderer = null
     }
   },
   watch: {
     trial() {
+      if (this.resizeObserver) {
+        this.resizeObserver.disconnect()
+        this.resizeObserver = null
+      }
       if (this.trial) {
         this.$nextTick(() => {
-          this.resizeObserver = new ResizeObserver(this.onResize)
-          this.resizeObserver.observe(this.$refs.mocap)
+          if (this.$refs.mocap) {
+            this.resizeObserver = new ResizeObserver(this.onResize)
+            this.resizeObserver.observe(this.$refs.mocap)
+          }
         })
-      } else {
-        this.resizeObserver.unobserve(this.$refs.mocap)
       }
     },
     playSpeed() {
@@ -857,7 +804,7 @@ export default {
 
             try {
               // store in vuex
-              this.setSessionStep5(this.trialName)
+              this.setSessionStep5({ trialName: this.trialName })
 
               // api
               const res = await axios.get(`/sessions/${this.session.id}/record/`, {
@@ -1030,7 +977,7 @@ export default {
               console.log("Analysis result:", response.data)
               clearTimeout(pollResultOnReady);
               state.removeAnalysisFunctionTrial({functionId, trialId: trial_id});
-              state.setAnalysisFunctionResult(functionId, response.data);
+              state.setAnalysisFunctionResult({ functionId, result: response.data });
               state.setAnalysisFunctionState(
                   {functionId, trialId: trial_id, data: {"state": response.data.state, "task_id": taskID}});
             }
@@ -1060,7 +1007,7 @@ export default {
               console.log("Analysis result:", response.data)
               clearTimeout(pollResultOnReady);
               state.removeAnalysisFunctionTrial({functionId, trialId: trial_id});
-              state.setAnalysisFunctionResult(functionId, response.data);
+              state.setAnalysisFunctionResult({ functionId, result: response.data });
               state.setAnalysisFunctionState(
                   {
                     functionId, trialId: trial_id,
@@ -1089,49 +1036,57 @@ export default {
     },
     startPoll() {
       this.statusPoll = window.setTimeout(async () => {
-        const res = await axios.get(`/sessions/${this.session.id}/status/`)
-        this.n_cameras_connected = res.data.n_cameras_connected
-        this.n_videos_uploaded = res.data.n_videos_uploaded
+        try {
+          const res = await axios.get(`/sessions/${this.session.id}/status/`)
+          this.n_cameras_connected = res.data.n_cameras_connected
+          this.n_videos_uploaded = res.data.n_videos_uploaded
 
-        if (res.data.status !== 'uploading') {
-          // Show error if any
-          if (res.data.status === 'error') {
-            apiErrorRes(res.data, 'Finished with error')
-          }
-          if (res.data.status === 'processing' || res.data.status === 'ready') {
-            if (this.n_cameras_connected !== this.n_calibrated_cameras) {
-              const num_missing_cameras = this.n_calibrated_cameras - this.n_videos_uploaded
-              apiErrorRes(res.data, this.n_calibrated_cameras + " devices expected and " + this.n_videos_uploaded + " videos were uploaded. Please reconnect the missing " + num_missing_cameras + " devices to the session using the QR code at the top of the screen.");
+          if (res.data.status !== 'uploading') {
+            if (res.data.status === 'error') {
+              apiErrorRes(res.data, 'Finished with error')
             }
+            if (res.data.status === 'processing' || res.data.status === 'ready') {
+              if (this.n_cameras_connected !== this.n_calibrated_cameras) {
+                const num_missing_cameras = this.n_calibrated_cameras - this.n_videos_uploaded
+                apiErrorRes(res.data, this.n_calibrated_cameras + " devices expected and " + this.n_videos_uploaded + " videos were uploaded. Please reconnect the missing " + num_missing_cameras + " devices to the session using the QR code at the top of the screen.");
+              }
+            }
+            this.state = 'ready'
+          } else {
+            this.startPoll()
           }
+        } catch (error) {
+          apiError(error)
           this.state = 'ready'
-        } else {
-          this.startPoll()
         }
       }, 2000)
     },
     cancelPoll() {
       if (this.statusPoll) {
         window.clearTimeout(this.statusPoll)
+        this.statusPoll = null
       }
     },
     async startTrialsPoll() {
       this.trialsPoll = window.setTimeout(async () => {
-        const trials = this.filteredTrials.filter(trial => trial.status === 'stopped' || trial.status === 'processing' || trial.status === 'reprocess')
+        try {
+          const trials = this.filteredTrials.filter(trial => trial.status === 'stopped' || trial.status === 'processing' || trial.status === 'reprocess')
 
-        if (trials.length > 0) {
-          const res = await axios.get(`/sessions/${this.session.id}/status/?ret_session=true`)
+          if (trials.length > 0 && this.session && this.session.id) {
+            const res = await axios.get(`/sessions/${this.session.id}/status/?ret_session=true`)
 
-          const updatedTrials = res.data.session.trials
+            const updatedTrials = res.data.session.trials
 
-          trials.forEach(t => {
-            const updatedT = updatedTrials.find(x => x.id === t.id)
+            trials.forEach(t => {
+              const updatedT = updatedTrials.find(x => x.id === t.id)
 
-            // Trial found and its status changed
-            if (updatedT && updatedT.status !== t.status) {
-              this.updateTrial(updatedT)
-            }
-          })
+              if (updatedT && updatedT.status !== t.status) {
+                this.updateTrial(updatedT)
+              }
+            })
+          }
+        } catch (error) {
+          // Keep polling quietly on transient network hiccups
         }
 
         this.startTrialsPoll()
@@ -1218,13 +1173,25 @@ export default {
         apiError(error)
       }
     },
+    openRemoveDialog(trial) {
+      this.activeTrial = trial;
+      this.remove_dialog = true;
+    },
+    openRestoreDialog(trial) {
+      this.activeTrial = trial;
+      this.restore_dialog = true;
+    },
+    openPermanentDeleteDialog(trial) {
+      this.activeTrial = trial;
+      this.permanent_delete_dialog = true;
+    },
     async permanentDeleteTrial(trial) {
       try {
         await axios.post(`/trials/${trial.id}/permanent_remove/`);
+        await this.updateTrialWithData(trial, {});
       } catch (error) {
         apiError(error);
       }
-      await this.updateTrialWithData(trial, {});
     },
     async restoreTrial(trial) {
       try {
@@ -1380,16 +1347,15 @@ export default {
                 }
 
                 // add bones
+                const geometryFolders = resolveGeometryFolders(this.session, this.animation_json);
                 for (let body in this.animation_json.bodies) {
                   let bd = this.animation_json.bodies[body]
                   bd.attachedGeometries.forEach((geom) => {
-                    let path = 'https://mc-opencap-public.s3.us-west-2.amazonaws.com/geometries/' + geom.substr(0, geom.length - 4) + ".obj";
-                    objLoader.load(path, (root) => {
+                    loadGeometryWithFallback(geom, geometryFolders, (root) => {
                       root.castShadow = true;
                       root.receiveShadow = true;
                       root.traverse(function (child) {
                         if (child instanceof THREE.Mesh) {
-                          //                               child.receiveShadow = true;
                           child.castShadow = true;
                         }
                       });
@@ -1443,11 +1409,19 @@ export default {
         this.camera.updateProjectionMatrix();
       }
     },
+    stopAnimation() {
+      if (this.animationFrameId !== null) {
+        cancelAnimationFrame(this.animationFrameId)
+        this.animationFrameId = null
+      }
+    },
     animate() {
-      // cancel display cycle if loading of new trial started
-      if (!this.trialLoading) {
-        requestAnimationFrame(this.animate)
+      // cancel display cycle if loading of new trial started or paused
+      if (!this.trialLoading && this.playing) {
+        this.animationFrameId = requestAnimationFrame(this.animate)
         this.animateOneFrame()
+      } else {
+        this.animationFrameId = null
       }
     },
     animateOneFrame() {
@@ -1538,29 +1512,32 @@ export default {
     },
     eachVideo(func) {
       this.videos.forEach((video, index) => {
-        func(this.videoElement(index))
+        const vid = this.videoElement(index)
+        if (vid) func(vid)
       })
     },
     togglePlay(value) {
       this.playing = value
 
       if (this.playing) {
+        this.stopAnimation()
         this.animate()
 
-        this.videos.forEach((video, index) => {
-          const vid_element = this.videoElement(index)
-          vid_element.play()
+        this.eachVideo(vid_element => {
+          vid_element.play().catch(() => {})
         })
 
       } else {
-        this.videos.forEach((video, index) => {
-          const vid_element = this.videoElement(index)
+        this.stopAnimation()
+        this.eachVideo(vid_element => {
           vid_element.pause()
         })
       }
     },
     onNavigate(frame) {
-      const step = this.vid0().duration / this.frames.length
+      const firstVideo = this.vid0()
+      if (!firstVideo || !firstVideo.duration || !this.frames.length) return
+      const step = firstVideo.duration / this.frames.length
       const newPosition = frame * step
 
       this.eachVideo(videoElement => {
@@ -1570,8 +1547,10 @@ export default {
       this.animateOneFrame()
     },
     onChangeTime(time) {
+      const numericTime = parseFloat(time)
+      if (isNaN(numericTime)) return
       this.eachVideo(videoElement => {
-        videoElement.currentTime = time
+        videoElement.currentTime = numericTime
       })
 
       this.animateOneFrame()
@@ -1631,7 +1610,7 @@ export default {
 }
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .trashed {
   color: gray !important;
 }

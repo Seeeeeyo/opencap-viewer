@@ -43,7 +43,7 @@
 }
 
 .toasted {
-  font-family: Roboto, sans-serif;
+  font-family: inherit;
 }
 
 .justify-content-evenly {
@@ -64,6 +64,19 @@
 
 html {
   overflow-y: hidden;
+  color-scheme: dark;
+}
+
+:focus-visible {
+  outline: 2px solid #90caf9;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.08s !important;
+  }
 }
 
 .warning-toast {

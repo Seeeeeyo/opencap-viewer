@@ -14,14 +14,14 @@
       <v-card class="connect-devices-card">
         <v-card-text class="d-flex flex-column align-center">
           <div class="d-flex step-1 align-center flex-wrap">
-            <div class="d-flex flex-column flex-grow-1 justify-space-between my-1">
-              <h1 class="my-4">1. Open the OpenCap app on your phone</h1>
-              <h1 class="my-4">2. Scan the QR code</h1>
-              <h1 class="my-4">3. Mount your phone vertically or horizontally (unlock portrait orientation) on a tripod</h1>
-              <h1 class="my-4">4. Position the tripod and camera to capture the volume of interest</h1>
-              <h1 class="my-4">5. Repeat 1-4 for all phones you want to connect</h1>
-              <h1 class="my-4">6. Have the person practice the activity and verify that they are fully in view of at least 2 cameras</h1>
-            </div>
+            <ol class="steps-list d-flex flex-column flex-grow-1 justify-space-between my-1">
+              <li class="my-3">Open the OpenCap app on your phone</li>
+              <li class="my-3">Scan the QR code</li>
+              <li class="my-3">Mount your phone vertically or horizontally (unlock portrait orientation) on a tripod</li>
+              <li class="my-3">Position the tripod and camera to capture the volume of interest</li>
+              <li class="my-3">Repeat 1-4 for all phones you want to connect</li>
+              <li class="my-3">Have the person practice the activity and verify that they are fully in view of at least 2 cameras</li>
+            </ol>
 
             <div class="image-container qr-container d-flex align-center justify-center my-1">
               <v-progress-circular
@@ -34,7 +34,8 @@
               <img
                 v-else
                 class="w-100 h-100"
-                :src="session.qrcode">
+                :src="session.qrcode"
+                alt="Session pairing QR code">
             </div>
           </div>
         </v-card-text>
@@ -78,16 +79,18 @@ export default {
     }
   },
   async mounted () {
-    apiInfo("The iOS app is now available on the App Store. Please upgrade.", 20000, {text : "Go to App Store", onClick : () => {window.open("https://apps.apple.com/us/app/opencap/id1630513242", "_blank");}});
-    if (this.$route.params && this.$route.params.id) {
+    apiInfo("The iOS app is now available on the App Store. Please upgrade.", 20000, {text : "Go to App Store", onClick : () => {window.open("https://apps.apple.com/us/app/opencap/id1630513242", "_blank", "noopener,noreferrer");}});
+    try {
+      if (this.$route.params && this.$route.params.id) {
         await this.loadSession(this.$route.params.id)
-    } else {
-      try {
+      } else {
         this.clearAll()
         await this.initSession()
-      } finally {
-        this.loading = false
       }
+    } catch (error) {
+      apiError(error, 'initializing session')
+    } finally {
+      this.loading = false
     }
   },
   computed: {
@@ -109,7 +112,7 @@ export default {
     skipToSession() {
       clearToastMessages();
       this.setConnectDevices({
-        cameras: this.cameras
+        cameras: 1
       })
       this.$router.push({ path: `/${this.session.id}/neutral`, query: { isMono: 'true' } });
     }
@@ -118,6 +121,13 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.steps-list {
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.35;
+  padding-left: 1.5rem;
+  color: rgba(255, 255, 255, 0.9);
+}
 .connect-devices-wrapper {
   display: flex;
   flex-direction: column;

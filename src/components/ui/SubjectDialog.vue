@@ -12,13 +12,15 @@
         <v-card-title class="headline" v-if="edited_subject.id">Edit subject "{{ edited_subject.name }}"</v-card-title>
         <v-card-title class="headline" v-else>Create new subject</v-card-title>
         <v-card-text class="pt-4">
-          <v-text-field
-            v-model="edited_subject.name"
-            label="Name"
-            required
-            :error="formErrors.name != null"
-            :error-messages="formErrors.name"
-          ></v-text-field>
+          <ValidationProvider rules="required" v-slot="{ errors }" name="Name" :immediate="false">
+            <v-text-field
+              v-model="edited_subject.name"
+              label="Name"
+              required
+              :error="errors.length > 0 || formErrors.name != null"
+              :error-messages="errors[0] || formErrors.name"
+            ></v-text-field>
+          </ValidationProvider>
 
           <ValidationProvider rules="required|weightRule" v-slot="{ errors }" name="Weight" :immediate="false">
             <v-text-field
@@ -106,28 +108,32 @@
                 <template v-slot:label>
                   <div>I, the research Participant, have provided informed consent to the research Investigator conducting this study.
                     I have read and I agree to the
-                    <v-tooltip location="bottom">
-                      <template v-slot:activator="{ props }">
+                    <v-tooltip bottom>
+                      <template v-slot:activator="{ on, attrs }">
                         <a href="https://www.opencap.ai/terms-conditions"
                            target="_blank"
-                           v-bind="props"
+                           rel="noopener noreferrer"
+                           v-bind="attrs"
+                           v-on="on"
                            @click.stop>Terms and Conditions</a>
                       </template>
                       Opens in new window
                     </v-tooltip>
                     and
-                    <v-tooltip location="bottom">
-                      <template v-slot:activator="{ props }">
+                    <v-tooltip bottom>
+                      <template v-slot:activator="{ on, attrs }">
                         <a href="https://docs.google.com/document/d/1DBw9LVAuUwgz713037VQjsaD8sj2-AN_hzga_7kXtXI"
                            target="_blank"
-                           v-bind="props"
+                           rel="noopener noreferrer"
+                           v-bind="attrs"
+                           v-on="on"
                            @click.stop>Privacy Policy</a>
                       </template>
+                      Opens in new window
                     </v-tooltip>
                     of the OpenCap tool.
                   </div>
                 </template>
-                Opens in new window
               </v-checkbox>
             </ValidationProvider>
           </div>
@@ -161,6 +167,7 @@
 import axios from 'axios'
 import { mapState, mapActions } from 'vuex'
 import { rules } from '@/validation'
+import { apiError } from '@/util/ErrorMessage.js'
 
 export default {
     name: 'SubjectsDialog',
@@ -231,7 +238,7 @@ export default {
         },
         async cancelSubjectForm() {
             this.edit_dialog = false;
-            this.edited_subject = this.empty_subject;
+            this.edited_subject = { ...this.empty_subject, terms: false };
             this.formErrors = {
                 name: null,
                 weight: null,
@@ -239,11 +246,14 @@ export default {
                 birth_year: null,
                 subject_tags: null,
             }
+            if (this.$refs.observer) {
+              this.$refs.observer.reset();
+            }
         },
         async submitSubjectForm() {
             this.edit_dialog = false;
 
-            if (this.edited_subject.subject_tags == null || this.edited_subject.subject_tags == "") {
+            if (this.edited_subject.subject_tags == null || this.edited_subject.subject_tags.length === 0) {
                 this.edit_dialog = true;
                 this.formErrors.subject_tags = ["You must add at least one subject tag. For subjects with no conditions, select 'Unimpaired'."]
                 return;
@@ -257,65 +267,43 @@ export default {
                 subject_tags: null,
             }
 
-            console.log('edit_dialog=', this.edit_dialog)
-            if(this.edited_subject.id) {
-                const res = await axios.put('/subjects/' + this.edited_subject.id + '/', this.edited_subject)
+            const handleError = (error) => {
+                if (error.response && error.response.status === 400 && error.response.data) {
+                    for (const [key, value] of Object.entries(error.response.data)) {
+                        this.formErrors[key] = value
+                    }
+                    this.edit_dialog = true;
+                } else {
+                    apiError(error, 'saving subject');
+                    this.edit_dialog = true;
+                }
+            }
+
+            if (this.edited_subject.id) {
+                await axios.put('/subjects/' + this.edited_subject.id + '/', this.edited_subject)
                     .then(response => {
                         this.$emit('subject-updated', response.data)
                         this.clearEditedSubject();
                     })
-                    .catch(error => {
-                        if(error.response.status === 400) {
-                            for (const [key, value] of Object.entries(error.response.data)) {
-                                this.formErrors[key] = value
-                            }
-                            this.edit_dialog = true;
-                        }
-                    })
-                // if (res && res.data) {
-                //     this.clearEditedSubject();
-                // } else {
-                //     this.edit_dialog = true;
-                // }
+                    .catch(handleError)
             } else {
-                const res = await axios.post('/subjects/', this.edited_subject)
+                await axios.post('/subjects/', this.edited_subject)
                     .then(response => {
                         this.$emit('subject-added', response.data)
                         this.clearEditedSubject();
                     })
-                    .catch(error => {
-                        if(error.response.status === 400) {
-                            for (const [key, value] of Object.entries(error.response.data)) {
-                                this.formErrors[key] = value
-                            }
-                            this.edit_dialog = true;
-                        }
-                    })
-                // if (res && res.data) {
-                //     this.clearEditedSubject();
-                // } else {
-                //   console.log('WTF', res)
-                //     this.edit_dialog = true;
-                // }
+                    .catch(handleError)
             }
-
-            console.log('edit_dialog=', this.edit_dialog)
-            // await this.loadSubjects();
         },
         clearEditedSubject() {
-            this.edited_subject.id = "";
-            this.edited_subject.name = "";
-            this.edited_subject.weight = "";
-            this.edited_subject.height = "";
-            this.edited_subject.birth_year = "";
-            this.edited_subject.sex_at_birth = "";
-            this.edited_subject.gender = "";
-            this.edited_subject.subject_tags = null;
-            this.edited_subject.characteristics = "";
+            this.edited_subject = { ...this.empty_subject, terms: false };
+            if (this.$refs.observer) {
+              this.$refs.observer.reset();
+            }
         },
         async addSubject() {
             this.edit_dialog = true;
-            this.edited_subject = this.empty_subject;
+            this.edited_subject = { ...this.empty_subject, terms: false };
             this.formErrors = {
                 name: null,
                 weight: null,
@@ -323,7 +311,9 @@ export default {
                 birth_year: null,
                 subject_tags: null,
             }
-            console.log('add subject')
+            if (this.$refs.observer) {
+              this.$refs.observer.reset();
+            }
         }
     },
 }

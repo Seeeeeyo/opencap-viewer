@@ -63,16 +63,15 @@
       </template>
       <template v-slot:item.id="{ item }">
         <div class="float-right">
-          <v-menu
-              v-model="item.isMenuOpen"
-              offset-y
-            >
+          <v-menu offset-y>
             <template v-slot:activator="{ on, attrs }">
               <v-btn
-                  icon
+                icon
                 dark
+                aria-label="Session actions"
                 v-bind="attrs"
                 v-on="on"
+                @click.stop
               >
                 <v-icon>mdi-menu</v-icon>
               </v-btn>
@@ -86,164 +85,103 @@
                 @click="$router.push({ name: 'Dashboard', params: { id: item.id } })">
                 <v-list-item-title>Dashboard kinematics</v-list-item-title>
               </v-list-item>
-
-
-                <v-dialog
-                        v-model="rename_dialog"
-                        v-click-outside="clickOutsideDialogSessionHideMenu"
-                        max-width="500">
-                  <template v-slot:activator="{ on }">
-                    <v-list-item link v-on="{
-                          ...on,
-                          click: (e) => { on.click(e); item.isMenuOpen = false; rename_dialog = true; }
-                        }">
-                      <v-list-item-title>Rename</v-list-item-title>
-                    </v-list-item>
-                  </template>
-                  <v-card>
-                    <v-card-text class="pt-4">
-                      <v-row class="m-0">
-                        <v-col cols="2">
-                          <v-icon x-large color="orange">mdi-rename-box</v-icon>
-                        </v-col>
-                        <v-col cols="10">
-                          <p class="mb-1">
-                            Insert a new name for session {{item.sessionName}}:
-                          </p>
-                          <small class="mt-0">
-                            Only alphanumeric characters and underscores are allowed.
-                          </small>
-                          <ValidationObserver tag="div" class="d-flex flex-column" ref="observer" v-slot="{ invalid }">
-                            <ValidationProvider rules="required|alpha_dash_custom" v-slot="{ errors }" name="Session name">
-
-                                <v-text-field v-model="sessionNewName" label="Session new name" class="flex-grow-0"
-                                    dark :error="errors.length > 0" :error-messages="errors[0]" >
-
-                                </v-text-field>
-                            </ValidationProvider>
-
-                            <v-spacer></v-spacer>
-
-                            <v-btn class="text-right" :disabled="invalid" @click="item.isMenuOpen = false; rename_dialog = false; renameSession(item, sessionNewName);">
-                                Rename Session
-                            </v-btn>
-                          </ValidationObserver>
-                        </v-col>
-                      </v-row>
-                    </v-card-text>
-                  </v-card>
-                </v-dialog>
-
-
-
-                <v-dialog
-                        v-model="remove_dialog"
-                        v-click-outside="clickOutsideDialogSessionHideMenu"
-                        max-width="500">
-                  <template v-slot:activator="{ on }">
-                    <v-list-item link v-show="!item.trashed" v-on="{
-                          ...on,
-                          click: (e) => { on.click(e); item.isMenuOpen = false; remove_dialog = true; }
-                        }">
-                      <v-list-item-title>Trash</v-list-item-title>
-                    </v-list-item>
-                  </template>
-                  <v-card>
-                    <v-card-text class="pt-4">
-                      <v-row class="m-0">
-                        <v-col cols="2">
-                          <v-icon x-large color="red">mdi-close-circle</v-icon>
-                        </v-col>
-                        <v-col cols="10">
-                          <p>
-                            Do you want to trash session <code>{{item.id}}</code>?
-                            You will be able to restore it for 30 days. After that,
-                            this session will be permanently removed.
-                          </p>
-                        </v-col>
-                      </v-row>
-                    </v-card-text>
-                    <v-card-actions>
-                      <v-spacer></v-spacer>
-                      <v-btn
-                        color="blue darken-1"
-                        text
-                        @click="item.isMenuOpen = false; remove_dialog = false"
-                      >
-                        No
-                      </v-btn>
-                      <v-btn
-                        color="red darken-1"
-                        text
-                        @click="item.isMenuOpen = false; remove_dialog = false; trashSession(item.id)"
-                      >
-                        Yes
-                      </v-btn>
-                    </v-card-actions>
-                  </v-card>
-                </v-dialog>
-
-
-                <v-dialog
-                        v-model="restore_dialog"
-                        v-click-outside="clickOutsideDialogSessionHideMenu"
-                        max-width="500">
-                  <template v-slot:activator="{ on }">
-                    <v-list-item link v-show="item.trashed" v-on="{
-                          ...on,
-                          click: (e) => { on.click(e); item.isMenuOpen = false; restore_dialog = true; }
-                        }">
-                      <v-list-item-title v-on="on">Restore</v-list-item-title>
-                    </v-list-item>
-                  </template>
-                  <v-card>
-                    <v-card-text class="pt-4">
-                      <v-row class="m-0">
-                        <v-col cols="2">
-                          <v-icon x-large color="green">mdi-undo-variant</v-icon>
-                        </v-col>
-                        <v-col cols="10">
-                          <p>
-                            Do you want to restore session <code>{{item.id}}</code>?
-                          </p>
-                        </v-col>
-                      </v-row>
-                    </v-card-text>
-                    <v-card-actions>
-                      <v-spacer></v-spacer>
-                      <v-btn
-                        color="blue darken-1"
-                        text
-                        @click="item.isMenuOpen = false; restore_dialog = false"
-                      >
-                        No
-                      </v-btn>
-                      <v-btn
-                        color="green darken-1"
-                        text
-                        @click="item.isMenuOpen = false; restore_dialog = false; restoreSession(item.id)"
-                      >
-                        Yes
-                      </v-btn>
-                    </v-card-actions>
-                  </v-card>
-                </v-dialog>
-
+              <v-list-item link @click="openRenameDialog(item)">
+                <v-list-item-title>Rename</v-list-item-title>
+              </v-list-item>
+              <v-list-item link v-show="!item.trashed" @click="openRemoveDialog(item)">
+                <v-list-item-title>Trash</v-list-item-title>
+              </v-list-item>
+              <v-list-item link v-show="item.trashed" @click="openRestoreDialog(item)">
+                <v-list-item-title>Restore</v-list-item-title>
+              </v-list-item>
             </v-list>
           </v-menu>
         </div>
         <div class="mt-2">{{ item.id }}</div>
       </template>
     </v-data-table>
-      
-<!--    <div class="d-flex table-info-footer">-->
-<!--      <v-btn-->
-<!--        class="ml-2"-->
-<!--        @click="onLoadAllSessions">-->
-<!--        Load all sessions-->
-<!--      </v-btn>-->
-<!--    </div>-->
-    
+
+    <v-dialog v-model="rename_dialog" max-width="500">
+      <v-card v-if="activeSession">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="orange">mdi-rename-box</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p class="mb-1">
+                Insert a new name for session {{ activeSession.sessionName || activeSession.id }}:
+              </p>
+              <small class="mt-0">
+                Only alphanumeric characters, hyphens, and underscores are allowed.
+              </small>
+              <ValidationObserver tag="form" class="d-flex flex-column" ref="observer" @submit.prevent="confirmRename" v-slot="{ invalid }">
+                <ValidationProvider rules="required|alpha_dash_custom" v-slot="{ errors }" name="Session name">
+                  <v-text-field
+                    v-model="sessionNewName"
+                    label="Session new name"
+                    class="flex-grow-0"
+                    dark
+                    :error="errors.length > 0"
+                    :error-messages="errors[0]"
+                  />
+                </ValidationProvider>
+                <div class="d-flex justify-end mt-2">
+                  <v-btn text color="blue darken-1" class="mr-2" @click="rename_dialog = false">Cancel</v-btn>
+                  <v-btn type="submit" :disabled="invalid">Rename Session</v-btn>
+                </div>
+              </ValidationObserver>
+            </v-col>
+          </v-row>
+        </v-card-text>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="remove_dialog" max-width="500">
+      <v-card v-if="activeSession">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="red">mdi-close-circle</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to trash session <code>{{ activeSession.id }}</code>?
+                You will be able to restore it for 30 days. After that,
+                this session will be permanently removed.
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="remove_dialog = false">No</v-btn>
+          <v-btn color="red darken-1" text @click="remove_dialog = false; trashSession(activeSession.id)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="restore_dialog" max-width="500">
+      <v-card v-if="activeSession">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="green">mdi-undo-variant</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to restore session <code>{{ activeSession.id }}</code>?
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="restore_dialog = false">No</v-btn>
+          <v-btn color="green darken-1" text @click="restore_dialog = false; restoreSession(activeSession.id)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
@@ -276,6 +214,7 @@ export default {
       remove_dialog: false,
       rename_dialog: false,
       restore_dialog: false,
+      activeSession: null,
       sessionName: '',
       sessionNewName: '',
       show_trashed: false,
@@ -303,14 +242,17 @@ export default {
         this.session_start = (this.options.page - 1) * this.options.itemsPerPage
         this.session_sort = this.options.sortBy
         this.session_sort_desc = this.options.sortDesc
-        console.log('options changed', this.options)
         this.loadValidSessions()
       },
       deep: true
     },
     show_trashed: {
       handler () {
-        this.loadValidSessions()
+        if (this.options.page !== 1) {
+          this.options = { ...this.options, page: 1 }
+        } else {
+          this.loadValidSessions()
+        }
       }
     }
   },
@@ -325,6 +267,25 @@ export default {
         'restoreTrashedSession',
         'loadAnalysisDashboardList',
     ]),
+    openRenameDialog (item) {
+      this.activeSession = item
+      this.sessionNewName = item.sessionName || ''
+      this.rename_dialog = true
+    },
+    openRemoveDialog (item) {
+      this.activeSession = item
+      this.remove_dialog = true
+    },
+    openRestoreDialog (item) {
+      this.activeSession = item
+      this.restore_dialog = true
+    },
+    async confirmRename () {
+      if (this.activeSession && await this.$refs.observer.validate()) {
+        this.rename_dialog = false
+        await this.renameSession(this.activeSession, this.sessionNewName)
+      }
+    },
     loadValidSessions () {
       this.loading = true
       let data = {
@@ -338,8 +299,8 @@ export default {
         this.valid_sessions = response.data.sessions
         this.session_total = response.data.total
         this.loading = false
-        if (this.session_total === 0) {
-          router.push({ name: 'Step1' })
+        if (this.session_total === 0 && !this.show_trashed) {
+          router.push({ name: 'ConnectDevices' })
         }
       }).catch(error => {
         apiError(error)
@@ -365,21 +326,6 @@ export default {
     itemClasses (item) {
       return item.trashed ? 'trashed' : '';
     },
-    clickOutsideDialogSessionHideMenu(e) {
-      if (e.target.className === 'v-overlay__scrim') {
-          for(let t of this.valid_sessions) {
-            t.isMenuOpen = false;
-          }
-      }
-    },
-    // async onLoadAllSessions(){
-    //   try {
-    //     await this.loadExistingSessions({reroute: true, quantity:-1})
-    //   } catch (error) {
-    //     apiError(error)
-    //     this.$router.push({ name: 'ConnectDevices' })
-    //   }
-    // },
     async trashSession (id) {
       try {
         await axios.post(`/sessions/${id}/trash/`)
@@ -398,8 +344,6 @@ export default {
     },
     async renameSession(session, sessionNewName) {
       try {
-        let oldName = session.sessionName;
-        console.log(oldName + " will be renamed to " + sessionNewName);
         const { data } = await axios.post(`/sessions/${session.id}/rename/`, {sessionNewName});
         await this.updateSessionWithData(session, data.data);
       } catch (error) {
@@ -407,12 +351,12 @@ export default {
       }
     },
     async updateSessionWithData(session, data) {
-      const index = this.sessions.findIndex(x => x.id === session.id);
+      const index = this.valid_sessions.findIndex(x => x.id === session.id);
       if (index >= 0) {
-        Vue.set(this.sessions, index, data);
-        const sessionIndex = this.sessions.findIndex(x => x.id === session.id);
-        Vue.set(this.sessions, sessionIndex, data);
-        data.created_at = formatDate(data.created_at);
+        if (data && data.created_at) {
+          data.created_at = formatDate(data.created_at);
+        }
+        Vue.set(this.valid_sessions, index, data);
       }
     }
 

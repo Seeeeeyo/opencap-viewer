@@ -111,9 +111,13 @@ export default {
       this.loadSessions()
       this.loadTrials()
     } else {
-      this.loaded_subjects.push(this.trialSelection.subject_selected)
-      this.loaded_sessions.push(this.trialSelection.session_selected)
-      this.loaded_trials = this.trialSelection.session_selected?.trials.filter(trial => trial.status === 'done' && trial.name !== 'neutral' && trial.name !== 'calibration')
+      if (this.trialSelection.subject_selected) {
+        this.loaded_subjects.push(this.trialSelection.subject_selected)
+      }
+      if (this.trialSelection.session_selected) {
+        this.loaded_sessions.push(this.trialSelection.session_selected)
+      }
+      this.loaded_trials = (this.trialSelection.session_selected?.trials || []).filter(trial => trial.status === 'done' && trial.name !== 'neutral' && trial.name !== 'calibration')
     }
   },
   methods: {
@@ -145,8 +149,8 @@ export default {
           data['public_session_id'] = this.public_session_id
         }
         this.loaded_trials = []
-        let res = axios.post('/sessions/valid/', data).then((res) => {
-            this.loaded_sessions = res.data
+        axios.post('/sessions/valid/', data).then((res) => {
+            this.loaded_sessions = Array.isArray(res.data) ? res.data : (res.data.sessions || [])
             this.session_loading = false
         }).catch((error) => {
             this.session_loading = false

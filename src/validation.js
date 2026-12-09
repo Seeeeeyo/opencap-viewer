@@ -2,27 +2,31 @@ import { extend } from 'vee-validate';
 
 extend("weightRule", {
   validate(v) {
-      if (typeof v === "string" && !v.trim())
+      if (v === null || v === undefined || (typeof v === "string" && !v.trim()))
             return true;
-      if (!isNaN(parseFloat(v)) && v >= 1 && v <= 200.0)
+      const num = Number(v);
+      if (isNaN(num))
+          return "Please enter a valid number for weight in kilograms (kg).";
+      if (num >= 1 && num <= 200.0)
             return true;
-      if(!isNaN(parseFloat(v)) && v > 200.0)
-          return "It seems unlikely that the subject's weight exceeds 200 kg. Please ensure that you are using the correct units. The weight should be specified in kilograms (kg)."
-      if(!isNaN(parseFloat(v)) && v < 1)
-          return "It seems unlikely that the subject's weight is less than 1 kg. Please ensure that you are using the correct units. The weight should be specified in kilograms (kg)."
+      if (num > 200.0)
+          return "It seems unlikely that the subject's weight exceeds 200 kg. Please ensure that you are using the correct units. The weight should be specified in kilograms (kg).";
+      return "It seems unlikely that the subject's weight is less than 1 kg. Please ensure that you are using the correct units. The weight should be specified in kilograms (kg).";
   }
 })
 
 extend ("heightRule", {
     validate(v) {
-                if (typeof v === "string" && !v.trim())
-                    return true;
-                if (!isNaN(parseFloat(v)) && v >= .1 && v <= 3.0)
-                    return true;
-                if(!isNaN(parseFloat(v)) && v > 3.0)
-                    return "It seems unlikely that the subject's height exceeds 3 m. Please ensure that you are using the correct units. The height should be specified in meters (m).";
-                if(!isNaN(parseFloat(v)) && v < .1)
-                    return "It seems unlikely that the subject's height is less than 0.1 m. Please ensure that you are using the correct units. The height should be specified in meters (m).";
+        if (v === null || v === undefined || (typeof v === "string" && !v.trim()))
+            return true;
+        const num = Number(v);
+        if (isNaN(num))
+            return "Please enter a valid number for height in meters (m).";
+        if (num >= 0.1 && num <= 3.0)
+            return true;
+        if (num > 3.0)
+            return "It seems unlikely that the subject's height exceeds 3 m. Please ensure that you are using the correct units. The height should be specified in meters (m).";
+        return "It seems unlikely that the subject's height is less than 0.1 m. Please ensure that you are using the correct units. The height should be specified in meters (m).";
     }
 })
 
@@ -31,12 +35,14 @@ extend("birthYearRule", {
         const currentYear = new Date().getFullYear();
         if (!v)
             return true;
-        if (!isNaN(parseFloat(v)) && v >= 1900 && v <= currentYear)
+        const num = Number(v);
+        if (isNaN(num) || !Number.isInteger(num))
+            return "Please enter a valid 4-digit birth year (yyyy).";
+        if (num >= 1900 && num <= currentYear)
             return true;
-        if(!isNaN(parseFloat(v)) && v > currentYear)
+        if (num > currentYear)
             return `The subject's birth year cannot be set in the future. Please ensure that you are using the correct units. The birth year should be earlier than the current year ${currentYear} and specified in years (yyyy) format.`;
-        if(!isNaN(parseFloat(v)) && v < 1900)
-            return "It seems unlikely that the subject's birth year predates 1900. Please ensure that you are using the correct units. The birth year should be specified in years (yyyy) format.";
+        return "It seems unlikely that the subject's birth year predates 1900. Please ensure that you are using the correct units. The birth year should be specified in years (yyyy) format.";
     }
 })
 

@@ -10,9 +10,10 @@
       </p>
 
       <ValidationObserver
-        tag="div"
+        tag="form"
         class="d-flex flex-column"
         ref="observer"
+        @submit.prevent="onLogin"
         v-slot="{ invalid }">
         
         <ValidationProvider
@@ -24,6 +25,8 @@
           <v-text-field
             label="Verification code" 
             v-model="otp_token"
+            autocomplete="one-time-code"
+            inputmode="numeric"
             dark
             :error="errors.length > 0"
             :error-messages="errors[0]"/>
@@ -31,9 +34,9 @@
 
         <v-btn
           type="submit"
-          class="white--text mx-0 align-self-center"
-          :disabled="(submitted && invalid) || loading"
-          @click="onLogin()">Verify</v-btn>            
+          class="submit-btn white--text mx-0 align-self-center"
+          :loading="loading"
+          :disabled="(submitted && invalid) || loading">Verify</v-btn>            
       </ValidationObserver>
 
       <router-link class="text-center mt-6" @click.native="handleGoBack" :to="{ name: 'Login' }">
@@ -70,7 +73,9 @@ export default {
   },
     mounted() {
       if (!this.skip_forcing_otp) {
-        let res = axios.post('/reset-otp-challenge/')
+        axios.post('/reset-otp-challenge/').catch(error => {
+          apiError(error, 'sending verification code')
+        })
         this.set_skip_forcing_otp(false)
       }
     },
@@ -84,14 +89,12 @@ export default {
         this.submitted = true
 
         if (await this.$refs.observer.validate()) {
-            console.log('onLogin:this.remember_device_flag', this.remember_device_flag)
           const remember_device_timestamp = localStorage.getItem('remember_device_timestamp')
-          const valid_date = remember_device_timestamp != null ? parseInt(remember_device_timestamp) + 90*24*60*60*1000 >= Date.now() : false
+          const valid_date = remember_device_timestamp != null ? parseInt(remember_device_timestamp, 10) + 90*24*60*60*1000 >= Date.now() : false
           let data = {otp_token: this.otp_token.trim()}
-          if (remember_device_timestamp && valid_date || this.remember_device_flag) {
+          if ((remember_device_timestamp && valid_date) || this.remember_device_flag) {
             data.remember_device = true
           }
-          console.log('onLogin:data', data, remember_device_timestamp, valid_date)
           await this.verify(data)
 
           try {
@@ -100,14 +103,9 @@ export default {
             apiError(error)
             this.$router.push({ name: 'ConnectDevices' })
           }
-        } else {
-          if (this.password) {
-            this.password = ''
-            this.$refs.observer.reset()
-          }
         }
       } catch (error) {
-        apiError(error, 'logging in')
+        apiError(error, 'verifying code')
       }
 
       this.loading = false
@@ -119,17 +117,17 @@ export default {
 }
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .login-main {
-  button {
+  .submit-btn {
     width: 200px;
   }
 
   a {
-    text-decoration: none !important;
+    text-decoration: none;
 
     &:hover {
-      text-decoration: underline !important;
+      text-decoration: underline;
     }
   }
 }

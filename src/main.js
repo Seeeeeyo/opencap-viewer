@@ -31,18 +31,17 @@ extend('alpha_dash', alpha_dash)
 
 // Custom rules
 extend('no_spaces', {
-  validate (value, args) {
+  validate (value) {
+    if (typeof value !== 'string') return false
     return value.indexOf(' ') < 0
   },
   message: 'Spaces not allowed'
 })
 extend('alpha_dash_custom', {
-  validate (value, args) {
+  validate (value) {
+    if (typeof value !== 'string') return false
     var regexp = /^[a-zA-Z0-9-_]+$/;
-    if (value.search(regexp) === -1)
-        return false
-    else
-        return true
+    return regexp.test(value)
   },
   message: 'Only alphanumeric, hyphen and underscore characters allowed.'
 })
@@ -90,7 +89,7 @@ axios.defaults.baseURL = process.env.VUE_APP_API_SERVER //"https://api.opencap.a
 // axios.defaults.baseURL = "http://34.219.192.107/"
 // axios.defaults.baseURL = "http://localhost:8000/"
 
-store.dispatch('auth/checkToken').then(() => {
+store.dispatch('auth/checkToken').catch(() => {}).finally(() => {
   new Vue({
     vuetify,
     router,

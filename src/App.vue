@@ -6,15 +6,14 @@
 
       <router-link
         v-if="showLink"
+        aria-label="OpenCap home — sessions list"
         :to="{ name: 'SelectSession' }">
-          <img height="59px" class="logo" src="/images/opencap-logo-dark.png"/>
-        </router-link>
-
-      <router-link
-      v-else
-      :to="{ name: '#' }">
-        <img height="59px" class="logo" src="/images/opencap-logo-dark.png"/>
+          <img height="59px" class="logo" src="/images/opencap-logo-dark.png" alt="OpenCap"/>
       </router-link>
+
+      <span v-else class="d-inline-flex align-center">
+        <img height="59px" class="logo" src="/images/opencap-logo-dark.png" alt="OpenCap"/>
+      </span>
       <v-spacer></v-spacer>
 
       <QRCodeDialog/>
@@ -52,7 +51,15 @@ export default {
   watch: {
     $route () {
       this.cancelTimer()
-      this.startTimer()
+      if (this.loggedIn) {
+        this.startTimer()
+      }
+    },
+    loggedIn (isLoggedIn) {
+      this.cancelTimer()
+      if (isLoggedIn) {
+        this.startTimer()
+      }
     }
   },
   data () {
@@ -61,7 +68,9 @@ export default {
     }
   },
   created () {
-    this.startTimer()
+    if (this.loggedIn) {
+      this.startTimer()
+    }
   },
   beforeDestroy () {
     this.cancelTimer()
@@ -74,11 +83,13 @@ export default {
     cancelTimer () {
       if (this.logoutTimer) {
         window.clearTimeout(this.logoutTimer)
+        this.logoutTimer = null
       }
     },
     logoutTimerHandler () {
-      // redirect to login and remove all info
-      this.logout()
+      if (this.loggedIn) {
+        this.logout()
+      }
     }
   }
 }

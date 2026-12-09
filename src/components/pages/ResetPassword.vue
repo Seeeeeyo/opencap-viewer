@@ -10,9 +10,10 @@
         class="text-center mt-2">If your email exists in our database, we will send you an email with your username and a link to change your password.</span>
       
       <ValidationObserver
-        tag="div"
+        tag="form"
         class="d-flex flex-column"
         ref="observer"
+        @submit.prevent="onReset"
         v-slot="{ invalid }">
         
         <ValidationProvider
@@ -23,6 +24,8 @@
           <v-text-field
             label="Email"
             v-model="email"
+            type="email"
+            autocomplete="email"
             dark
             :error="errors.length > 0"
             :error-messages="errors[0]"
@@ -31,9 +34,9 @@
 
         <v-btn
           type="submit" 
-          class="white--text mx-0 align-self-center"
-          :disabled="(submitted && invalid) || loading"
-          @click="onReset()">Send Email</v-btn>            
+          class="submit-btn white--text mx-0 align-self-center"
+          :loading="loading"
+          :disabled="(submitted && invalid) || loading">Send Email</v-btn>            
       </ValidationObserver>
       
       <router-link class="mt-4 text-center"
@@ -76,7 +79,6 @@ export default {
         }
 
       } catch (error) {
-        console.log(error)
         apiError(error, 'sending the password recovery email.')
       }
 
@@ -90,19 +92,14 @@ export default {
 
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .login-main {
-  button {
+  .submit-btn {
     width: 200px;
   }
   .wrapper-box {
     max-height: calc(100vh - 90px);
-    overflow-y: scroll;
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-    &::-webkit-scrollbar {
-      display: none;
-    }
+    overflow-y: auto;
   }
 }
 </style>

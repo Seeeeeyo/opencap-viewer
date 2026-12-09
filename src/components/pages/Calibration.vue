@@ -2,11 +2,18 @@
   <MainLayout
     column
     leftButton="Back"
-    rightButton="Calibrate"
     :step="2"
     :rightDisabled="busy"
-    @left="$router.push(`/${session.id}/connect-devices`)"
-    @right="onNext">
+    @left="$router.push(`/${session.id}/connect-devices`)">
+
+    <!-- Custom right section with two buttons -->
+    <template v-slot:right>
+      <v-btn
+        :disabled="busy"
+        @click="onNext">
+        Calibrate
+      </v-btn>
+    </template>
 
     <v-card class="step-2-1">
       <v-card-text class="d-flex align-center">
@@ -31,7 +38,7 @@
         </ul>
 
         <div class="image-container pa-3">
-          <img src="/images/checkerboard-placement.png"/>
+          <img src="/images/checkerboard-placement.png" alt="Checkerboard placement example"/>
         </div>
       </v-card-text>
     </v-card>
@@ -90,7 +97,7 @@
         </div>
 
         <div class="image-container pa-3">
-          <img src="/images/checkerboard_45.png"/>
+          <img src="/images/checkerboard_45.png" alt="Checkerboard rows, columns, and origin reference"/>
         </div>
       </v-card-text>
     </v-card>
@@ -122,6 +129,13 @@ export default {
       n_cameras_connected: 0,
       n_videos_uploaded: 0,
       isAuditoryFeedbackEnabled: false,
+      pollTimer: null,
+    }
+  },
+  beforeDestroy () {
+    if (this.pollTimer) {
+      window.clearTimeout(this.pollTimer)
+      this.pollTimer = null
     }
   },
   created() {
@@ -173,6 +187,7 @@ export default {
           this.pollStatus()
         } catch (error) {
           apiError(error)
+          this.busy = false
         }
       }
     },
@@ -188,14 +203,14 @@ export default {
             this.n_calibrated_cameras = resCalibratedCameras.data.data
 
             if (this.n_calibrated_cameras < 2) {
-              apiError(this.n_calibrated_cameras + " device(s) connected to the session and 2+ devices are required, please re-pair your devices using qr code at top of page.", 10000);
+              apiError(this.n_calibrated_cameras + " device(s) connected to the session and 2+ devices are required, please re-pair your devices using qr code at top of page.");
               this.busy = false
             } else {
               // Play sound indicating calibration finished.
               if (this.isAuditoryFeedbackEnabled)
                 playCalibrationFinishedSound();
 
-              apiSuccess(this.n_calibrated_cameras + " devices calibrated successfully.", 5000);
+              apiSuccess(this.n_calibrated_cameras + " devices calibrated successfully.");
               this.$router.push(`/${this.session.id}/neutral`)
             }
             break;
@@ -218,14 +233,14 @@ export default {
               this.n_calibrated_cameras = resCalibratedCameras.data.data
 
               if (this.n_calibrated_cameras < 2) {
-                apiError(this.n_calibrated_cameras + " device(s) connected to the session and 2+ devices are required, please re-pair the devices using qr code at top of page.", 10000);
+                apiError(this.n_calibrated_cameras + " device(s) connected to the session and 2+ devices are required, please re-pair the devices using qr code at top of page.");
                 this.busy = false
               } else {
                 apiInfo("Processing.");
               }
             }
             this.lastPolledStatus = res.data.status;
-            window.setTimeout(this.pollStatus, 1000);
+            this.pollTimer = window.setTimeout(this.pollStatus, 1000);
             break;
           }
         }
@@ -237,13 +252,18 @@ export default {
         this.n_cameras_connected = res_status.data.n_cameras_connected
       } catch (error) {
         apiError(error);
+        this.busy = false;
       }
+    },
+    skipToSession() {
+      // Redirect to session page
+      this.$router.push(`/session/${this.session.id}`);
     },
   }
 }
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .step-2-1 {
   li {
     font-size: 24px;

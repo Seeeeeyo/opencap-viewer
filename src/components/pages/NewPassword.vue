@@ -10,9 +10,10 @@
         class="text-center mt-2">Please, insert a new password.</span>
       
         <ValidationObserver
-        tag="div"
+        tag="form"
         class="d-flex flex-column"
         ref="observer"
+        @submit.prevent="onNewPassword"
         v-slot="{ invalid }">
         
         <ValidationProvider
@@ -24,6 +25,7 @@
           <v-text-field
             v-model="password"
             label="Password (20+ characters)"
+            autocomplete="new-password"
             dark
             :error="errors.length > 0"
             :error-messages="errors[0]"
@@ -41,6 +43,7 @@
           <v-text-field
             v-model="confirmPassword"
             label="Confirm password"
+            autocomplete="new-password"
             dark
             :error="errors.length > 0"
             :error-messages="errors[0]"
@@ -51,9 +54,9 @@
         </ValidationProvider>
         <v-btn
           type="submit" 
-          class="white--text mx-0 align-self-center"
-          :disabled="(submitted && invalid) || loading"
-          @click="onNewPassword()">Submit</v-btn>            
+          class="submit-btn white--text mx-0 align-self-center"
+          :loading="loading"
+          :disabled="(submitted && invalid) || loading">Submit</v-btn>            
       </ValidationObserver>
 
         <router-link class="mt-4 text-center" :to="{ name: 'Login' }"
@@ -70,7 +73,7 @@ import { mapActions, mapState } from "vuex";
 import { apiSuccess, apiError } from "@/util/ErrorMessage.js";
 
 export default {
-  name: "Register",
+  name: "NewPassword",
   data() {
     return {
       loading: false,
@@ -90,17 +93,9 @@ export default {
           this.submitted = true;
 
           if (await this.$refs.observer.validate()) {
+            const token = this.$route.params.token;
 
-            var parts = window.location.pathname.split('/');
-            var token = ""
-            if(window.location.pathname.endsWith("/")){
-              parts.pop()
-              token = parts.pop()
-            } else {
-              token = parts.pop()
-            }
-
-            var response = await this.new_password({
+            await this.new_password({
               token: token,
               password: this.password
             });
@@ -110,8 +105,7 @@ export default {
           }
 
       } catch (error) {
-        console.log(error)
-        apiError(error, 'sending the password recovery email.')
+        apiError(error, 'changing your password.')
       }
 
       this.loading = false;
@@ -120,7 +114,10 @@ export default {
 }
 </script>
 
-<style lang="scss">
-
-
+<style lang="scss" scoped>
+.login-main {
+  .submit-btn {
+    width: 200px;
+  }
+}
 </style>

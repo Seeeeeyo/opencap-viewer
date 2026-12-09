@@ -10,11 +10,10 @@
         </v-btn>
         <v-dialog
             v-model="dialog"
-            activator="parent"
-            width="auto"
+            max-width="320"
         >
             <v-card>
-                <v-card-text>
+                <v-card-text class="d-flex justify-center pt-6">
                     <v-progress-circular
                         v-if="loading"
                         indeterminate
@@ -24,7 +23,8 @@
                     <img
                         v-else
                         class="w-100 h-100"
-                        :src="session.qrcode">
+                        :src="qrSrc"
+                        alt="Session reconnect QR code">
                 </v-card-text>
                 <v-card-actions>
                     <v-btn block @click="dialog = false">Close</v-btn>
@@ -37,6 +37,7 @@
 <script>
 import axios from 'axios'
 import { mapState } from 'vuex'
+import { apiError } from '@/util/ErrorMessage.js'
 
 export default {
     name: 'QRCodeDialog',
@@ -44,20 +45,28 @@ export default {
         ...mapState({
             session: state => state.data.session
         }),
+        qrSrc() {
+            return this.localQr || (this.session && this.session.qrcode) || ''
+        }
     },
     methods: {
         setShowSessionQR(){
-            this.showSessionQR = ['Calibration', 'Neutral', 'Session'].find(
-                element => this.$route.name === element
-            )
+            this.showSessionQR = ['Calibration', 'Neutral', 'Session'].includes(this.$route.name)
         },
 
         async loadQRCode(){
+            if (!this.session || !this.session.id) return
             this.loading = true;
             this.dialog = true;
-            const res = await axios.get(`/sessions/${this.session.id}/get_qr/`)
-            this.session.qrcode = res.data['qr']
-            this.loading = false
+            try {
+                const res = await axios.get(`/sessions/${this.session.id}/get_qr/`)
+                this.localQr = res.data['qr']
+            } catch (error) {
+                apiError(error, 'loading QR code')
+                this.dialog = false
+            } finally {
+                this.loading = false
+            }
         }
     },
     watch:{
@@ -69,7 +78,8 @@ export default {
         return {
             loading: false,
             dialog: false,
-            showSessionQR: false
+            showSessionQR: false,
+            localQr: ''
         }
     },
     mounted(){

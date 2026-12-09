@@ -35,109 +35,26 @@
               @click:row="onRowClick">
               <template v-slot:item.id="{ item }">
                 <div class="float-right">
-                  <v-menu
-                      v-model="item.isMenuOpen"
-                      offset-y
-                      v-if="item.trashed"
-                    >
+                  <v-menu offset-y v-if="item.trashed">
                     <template v-slot:activator="{ on, attrs }">
                       <v-btn
-                          icon
+                        icon
                         dark
+                        aria-label="Session actions"
                         v-bind="attrs"
                         v-on="on"
+                        @click.stop
                       >
                         <v-icon>mdi-menu</v-icon>
                       </v-btn>
                     </template>
                     <v-list>
-
-                        <v-dialog
-                                v-model="restore_session_dialog"
-                                v-click-outside="clickOutsideDialogSessionHideMenu"
-                                max-width="500">
-                          <template v-slot:activator="{ on }">
-                            <v-list-item link v-on="on">
-                              <v-list-item-title>Restore</v-list-item-title>
-                            </v-list-item>
-                          </template>
-                          <v-card>
-                            <v-card-text class="pt-4">
-                              <v-row class="m-0">
-                                <v-col cols="2">
-                                  <v-icon x-large color="green">mdi-undo-variant</v-icon>
-                                </v-col>
-                                <v-col cols="10">
-                                  <p>
-                                    Do you want to restore session <code>{{item.id}}</code>?
-                                  </p>
-                                </v-col>
-                              </v-row>
-                            </v-card-text>
-                            <v-card-actions>
-                              <v-spacer></v-spacer>
-                              <v-btn
-                                color="blue darken-1"
-                                text
-                                @click="item.isMenuOpen = false; restore_session_dialog = false"
-                              >
-                                No
-                              </v-btn>
-                              <v-btn
-                                color="green darken-1"
-                                text
-                                @click="item.isMenuOpen = false; restore_session_dialog = false; restoreSession(item.id)"
-                              >
-                                Yes
-                              </v-btn>
-                            </v-card-actions>
-                          </v-card>
-                        </v-dialog>
-
-
-                        <v-dialog
-                                v-model="remove_permanently_session_dialog"
-                                v-click-outside="clickOutsideDialogSessionHideMenu"
-                                max-width="500">
-                          <template v-slot:activator="{ on }">
-                            <v-list-item link v-on="on">
-                              <v-list-item-title>Delete permanently</v-list-item-title>
-                            </v-list-item>
-                          </template>
-                          <v-card>
-                            <v-card-text class="pt-4">
-                              <v-row class="m-0">
-                                <v-col cols="2">
-                                  <v-icon x-large color="red">mdi-close-circle</v-icon>
-                                </v-col>
-                                <v-col cols="10">
-                                  <p>
-                                    Do you want to <strong>permanently</strong> remove session
-                                    <code>{{item.id}}</code>?
-                                  </p>
-                                </v-col>
-                              </v-row>
-                            </v-card-text>
-                            <v-card-actions>
-                              <v-spacer></v-spacer>
-                              <v-btn
-                                color="blue darken-1"
-                                text
-                                @click="item.isMenuOpen = false; remove_permanently_session_dialog = false"
-                              >
-                                No
-                              </v-btn>
-                              <v-btn
-                                color="red darken-1"
-                                text
-                                @click="item.isMenuOpen = false; remove_permanently_session_dialog = false; permanentRemoveSession(item.id)"
-                              >
-                                Yes
-                              </v-btn>
-                            </v-card-actions>
-                          </v-card>
-                        </v-dialog>
-
+                      <v-list-item link @click="openRestoreSessionDialog(item)">
+                        <v-list-item-title>Restore</v-list-item-title>
+                      </v-list-item>
+                      <v-list-item link @click="openRemoveSessionDialog(item)">
+                        <v-list-item-title>Delete permanently</v-list-item-title>
+                      </v-list-item>
                     </v-list>
                   </v-menu>
                 </div>
@@ -169,110 +86,26 @@
                 >
                   <td>
                     <div class="float-right">
-                      <v-menu
-                          v-model="trial.isMenuOpen"
-                          offset-y
-                          v-if="trial.trashed"
-                        >
+                      <v-menu offset-y v-if="trial.trashed">
                         <template v-slot:activator="{ on, attrs }">
                           <v-btn
-                              icon
+                            icon
                             dark
+                            aria-label="Trial actions"
                             v-bind="attrs"
                             v-on="on"
+                            @click.stop
                           >
                             <v-icon>mdi-menu</v-icon>
                           </v-btn>
                         </template>
                         <v-list>
-
-
-                            <v-dialog
-                                    v-model="restore_trial_dialog"
-                                    v-click-outside="clickOutsideDialogTrialHideMenu"
-                                    max-width="500">
-                              <template v-slot:activator="{ on }">
-                                <v-list-item link v-on="on">
-                                  <v-list-item-title>Restore</v-list-item-title>
-                                </v-list-item>
-                              </template>
-                              <v-card>
-                                <v-card-text class="pt-4">
-                                  <v-row class="m-0">
-                                    <v-col cols="2">
-                                      <v-icon x-large color="green">mdi-undo-variant</v-icon>
-                                    </v-col>
-                                    <v-col cols="10">
-                                      <p>
-                                        Do you want to restore trial {{trial.name}}?
-                                      </p>
-                                    </v-col>
-                                  </v-row>
-                                </v-card-text>
-                                <v-card-actions>
-                                  <v-spacer></v-spacer>
-                                  <v-btn
-                                    color="blue darken-1"
-                                    text
-                                    @click="trial.isMenuOpen = false; restore_trial_dialog = false"
-                                  >
-                                    No
-                                  </v-btn>
-                                  <v-btn
-                                    color="green darken-1"
-                                    text
-                                    @click="trial.isMenuOpen = false; restore_trial_dialog = false; restoreTrial(trial)"
-                                  >
-                                    Yes
-                                  </v-btn>
-                                </v-card-actions>
-                              </v-card>
-                            </v-dialog>
-
-
-                            <v-dialog
-                                    v-model="remove_permanently_trial_dialog"
-                                    v-click-outside="clickOutsideDialogTrialHideMenu"
-                                    max-width="500">
-                              <template v-slot:activator="{ on }">
-                                <v-list-item link v-on="on">
-                                  <v-list-item-title>Delete permanently</v-list-item-title>
-                                </v-list-item>
-                              </template>
-                              <v-card>
-                                <v-card-text class="pt-4">
-                                  <v-row class="m-0">
-                                    <v-col cols="2">
-                                      <v-icon x-large color="red">mdi-close-circle</v-icon>
-                                    </v-col>
-                                    <v-col cols="10">
-                                      <p>
-                                        Do you want to <strong>permanently</strong> remove
-                                        trial {{trial.name}}?
-                                      </p>
-                                    </v-col>
-                                  </v-row>
-                                </v-card-text>
-                                <v-card-actions>
-                                  <v-spacer></v-spacer>
-                                  <v-btn
-                                    color="blue darken-1"
-                                    text
-                                    @click="trial.isMenuOpen = false; remove_permanently_trial_dialog = false"
-                                  >
-                                    No
-                                  </v-btn>
-                                  <v-btn
-                                    color="red darken-1"
-                                    text
-                                    @click="trial.isMenuOpen = false; remove_permanently_trial_dialog = false; permanentRemoveTrial(trial)"
-                                  >
-                                    Yes
-                                  </v-btn>
-                                </v-card-actions>
-                              </v-card>
-                            </v-dialog>
-
+                          <v-list-item link @click="openRestoreTrialDialog(trial)">
+                            <v-list-item-title>Restore</v-list-item-title>
+                          </v-list-item>
+                          <v-list-item link @click="openRemoveTrialDialog(trial)">
+                            <v-list-item-title>Delete permanently</v-list-item-title>
+                          </v-list-item>
                         </v-list>
                       </v-menu>
                     </div>
@@ -288,6 +121,96 @@
 
       </v-col>
     </v-row>
+
+    <v-dialog v-model="restore_session_dialog" max-width="500">
+      <v-card v-if="activeSession">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="green">mdi-undo-variant</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to restore session <code>{{ activeSession.id }}</code>?
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="restore_session_dialog = false">No</v-btn>
+          <v-btn color="green darken-1" text @click="restore_session_dialog = false; restoreSession(activeSession.id)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="remove_permanently_session_dialog" max-width="500">
+      <v-card v-if="activeSession">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="red">mdi-close-circle</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to <strong>permanently</strong> remove session
+                <code>{{ activeSession.id }}</code>?
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="remove_permanently_session_dialog = false">No</v-btn>
+          <v-btn color="red darken-1" text @click="remove_permanently_session_dialog = false; permanentRemoveSession(activeSession.id)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="restore_trial_dialog" max-width="500">
+      <v-card v-if="activeTrial">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="green">mdi-undo-variant</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to restore trial {{ activeTrial.name }}?
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="restore_trial_dialog = false">No</v-btn>
+          <v-btn color="green darken-1" text @click="restore_trial_dialog = false; restoreTrial(activeTrial)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="remove_permanently_trial_dialog" max-width="500">
+      <v-card v-if="activeTrial">
+        <v-card-text class="pt-4">
+          <v-row class="m-0">
+            <v-col cols="2">
+              <v-icon x-large color="red">mdi-close-circle</v-icon>
+            </v-col>
+            <v-col cols="10">
+              <p>
+                Do you want to <strong>permanently</strong> remove
+                trial {{ activeTrial.name }}?
+              </p>
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer></v-spacer>
+          <v-btn color="blue darken-1" text @click="remove_permanently_trial_dialog = false">No</v-btn>
+          <v-btn color="red darken-1" text @click="remove_permanently_trial_dialog = false; permanentRemoveTrial(activeTrial)">Yes</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="empty_bin_dialog" max-width="500">
       <v-card>
@@ -357,6 +280,8 @@ export default {
       remove_trial_dialog: false,
       remove_permanently_trial_dialog: false,
       empty_bin_dialog: false,
+      activeSession: null,
+      activeTrial: null,
       headers: [
         {
           text: 'ID',
@@ -383,7 +308,8 @@ export default {
   },
   computed: {
     trialsMapped () {
-        return this.selected.trials.filter(t => t.trashed || this.selected.trashed).map(t => ({...t, isMenuOpen: false}))
+      if (!this.selected || !Array.isArray(this.selected.trials)) return []
+      return this.selected.trials.filter(t => t.trashed || this.selected.trashed)
     }
   },
   methods: {
@@ -391,15 +317,30 @@ export default {
       'loadSession',
       'permanentRemoveExistingSession',
       'trashExistingSession', 'restoreTrashedSession']),
-
+    openRestoreSessionDialog (item) {
+      this.activeSession = item
+      this.restore_session_dialog = true
+    },
+    openRemoveSessionDialog (item) {
+      this.activeSession = item
+      this.remove_permanently_session_dialog = true
+    },
+    openRestoreTrialDialog (trial) {
+      this.activeTrial = trial
+      this.restore_trial_dialog = true
+    },
+    openRemoveTrialDialog (trial) {
+      this.activeTrial = trial
+      this.remove_permanently_trial_dialog = true
+    },
     loadTrashedSessions() {
       this.session_loading = true
       let data = {
-        start: this.subject_start,
+        start: this.session_start,
         quantity: 40,
         only_trashed: true
       }
-      let res = axios.post('/sessions/valid/', data).then(response => {
+      axios.post('/sessions/valid/', data).then(response => {
         this.trashed_sessions = response.data.sessions
         this.session_total = response.data.total
         this.session_loading = false
@@ -411,8 +352,9 @@ export default {
     onSelect({item, value}) {
       if (value) {
         axios.get(`/sessions/${item.id}/`).then((res) => {
-          console.log(res)
           this.selected = res.data
+        }).catch(error => {
+          apiError(error)
         })
       } else {
         this.selected = null
@@ -421,24 +363,11 @@ export default {
     onRowClick(item, params) {
       params.select(!params.isSelected);
     },
-    clickOutsideDialogSessionHideMenu(e) {
-      if (e.target.className === 'v-overlay__scrim') {
-          for(let t of this.sessionsMapped) {
-            t.isMenuOpen = false;
-          }
-      }
-    },
-    clickOutsideDialogTrialHideMenu(e) {
-      if (e.target.className === 'v-overlay__scrim') {
-          for(let t of this.trialsMapped) {
-            t.isMenuOpen = false;
-          }
-      }
-    },
     async permanentRemoveSession(id) {
       try {
         await this.permanentRemoveExistingSession(id);
         this.selected = null;
+        this.loadTrashedSessions();
       } catch (error) {
         apiError(error)
       }
@@ -446,30 +375,30 @@ export default {
     async restoreSession(id) {
       try {
         await this.restoreTrashedSession(id)
+        if (this.selected && this.selected.id === id) {
+          this.selected = null
+        }
+        this.loadTrashedSessions()
       } catch (error) {
         apiError(error)
       }
     },
     async updateTrialWithData(trial, data) {
+      if (this.selected && Array.isArray(this.selected.trials)) {
         const index = this.selected.trials.findIndex(x => x.id === trial.id)
         if (index >= 0) {
-            Vue.set(this.selected.trials, index, data);
-            const session_index = this.sessions.findIndex(x => x.id === trial.session);
-            const idx = this.sessions[session_index].trials.findIndex(x => x.id === trial.id)
-            Vue.set(this.sessions[session_index].trials, idx, data);
+          Vue.set(this.selected.trials, index, data);
         }
+      }
     },
     async permanentRemoveTrial(trial) {
       try {
-        if(this.selected) {
+        await axios.post(`/trials/${trial.id}/permanent_remove/`);
+        if (this.selected && Array.isArray(this.selected.trials)) {
           const index = this.selected.trials.findIndex(x => x.id === trial.id)
-          const res = await axios.post(`/trials/${trial.id}/permanent_remove/`);
-          this.selected.trials.splice(index, 1);
-        } else {
-          const session_index = this.sessions.findIndex(x => x.id === trial.session);
-          const index = this.sessions[session_index].trials.findIndex(x => x.id === trial.id)
-          const res = await axios.post(`/trials/${trial.id}/permanent_remove/`);
-          this.sessions[session_index].trials.splice(index, 1);
+          if (index >= 0) {
+            this.selected.trials.splice(index, 1);
+          }
         }
       } catch (error) {
         apiError(error)
@@ -487,10 +416,10 @@ export default {
       let trials = [];
       let sessions_ids = [];
 
-      this.sessionsMapped.forEach(s => {
+      this.trashed_sessions.forEach(s => {
         if (s.trashed) {
           sessions_ids.push(s.id)
-        } else {
+        } else if (Array.isArray(s.trials)) {
           s.trials.forEach(t => {
             if (t.trashed) {
               trials.push(t)
@@ -499,13 +428,13 @@ export default {
         }
       })
 
-      for await (const t of trials) {
+      for (const t of trials) {
         await this.permanentRemoveTrial(t)
       }
-      for await (const id of sessions_ids) {
+      for (const id of sessions_ids) {
         await this.permanentRemoveSession(id)
       }
-
+      this.loadTrashedSessions()
     }
   }
 }
